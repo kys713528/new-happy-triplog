@@ -260,7 +260,6 @@
                         <span id="trip-city-badge" class="px-2.5 py-0.5 bg-cyan-50 text-cyan-700 font-extrabold text-xs rounded-lg">제주도</span>
                         <span id="trip-dday-badge" class="px-2.5 py-0.5 bg-amber-100 text-amber-800 font-black text-xs rounded-lg">D-Day</span>
                         <span id="trip-date-text" class="text-xs font-semibold text-gray-400">2026.05.15 ~ 05.17</span>
-                        <span class="text-[11px] text-gray-300 group-hover:text-cyan-500 transition ml-auto">✏️ 탭하여 수정</span>
                     </div>
                     <h1 id="trip-title-text" class="text-xl sm:text-2xl font-black text-gray-900 group-hover:text-cyan-700 transition">제주도 힐링 2박 3일</h1>
                 </div>
@@ -796,6 +795,8 @@
                 {
                     id: 'trip_jeju_christmas',
                     title: '제주도 크리스마스 여행 🎄🍊',
+                    originCode: 'TAE',
+                    originEn: 'DAEGU',
                     city: '대한민국 · 제주도',
                     dates: '2026.12.25(금) - 12.27(일)',
                     members: ['영서', '승호'],
@@ -857,6 +858,8 @@
                 {
                     id: 'trip_fukuoka_2027',
                     title: '후쿠오카 여행 ✈️',
+                    originCode: 'PUS',
+                    originEn: 'BUSAN',
                     city: '일본 · 후쿠오카',
                     dates: '2027.01.23(토) - 01.26(화)',
                     members: ['영서', '정하', '수정'],
@@ -912,6 +915,8 @@
                 {
                     id: 'trip_jeju_family',
                     title: '제주도 가족 여행 🍊✈️',
+                    originCode: 'TAE',
+                    originEn: 'DAEGU',
                     city: '대한민국 · 제주도',
                     dates: '2027.02.06(토) - 02.09(화)',
                     members: ['영서'],
@@ -1453,7 +1458,6 @@
             state.trips = Array.isArray(userObj.trips) ? userObj.trips : [];
             localStorage.setItem('triplog_session_nick', userObj.nickname);
 
-            // 로그인 화면을 먼저 닫고 실제 로그인 사용자 닉네임으로 UI를 즉시 동기화해 잔상 방지
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
             document.getElementById('header-user-name').textContent = state.currentUser.nickname;
@@ -1840,15 +1844,240 @@
             const c = city || '';
             if (c.includes('제주')) return themes[0];
             if (c.includes('후쿠오카')) return themes[1];
-            if (c.includes('도쿄')) return { ...themes[1], code: 'TYO', enName: 'TOKYO', icon: '🗼' };
-            if (c.includes('오사카')) return { ...themes[1], code: 'KIX', enName: 'OSAKA', icon: '🏯' };
+            if (c.includes('도쿄')) return { ...themes[1], code: 'NRT', enName: 'TOKYO', icon: '🗼' };
+            if (c.includes('오사카') || c.includes('교토')) return { ...themes[1], code: 'KIX', enName: 'OSAKA', icon: '🏯' };
+            if (c.includes('삿포로')) return { ...themes[1], code: 'CTS', enName: 'SAPPORO', icon: '❄️' };
+            if (c.includes('오키나와')) return { ...themes[1], code: 'OKA', enName: 'OKINAWA', icon: '🌺' };
             if (c.includes('방콕')) return themes[3];
+            if (c.includes('치앙마이')) return { ...themes[3], code: 'CNX', enName: 'CHIANG MAI', icon: '🐘' };
             if (c.includes('다낭')) return { ...themes[3], code: 'DAD', enName: 'DA NANG', icon: '🏖️' };
+            if (c.includes('나트랑')) return { ...themes[3], code: 'CXR', enName: 'NHA TRANG', icon: '🌊' };
+            if (c.includes('푸꾸옥')) return { ...themes[3], code: 'PQC', enName: 'PHU QUOC', icon: '🏝️' };
+            if (c.includes('세부')) return { ...themes[3], code: 'CEB', enName: 'CEBU', icon: '🐠' };
+            if (c.includes('싱가포르')) return { ...themes[3], code: 'SIN', enName: 'SINGAPORE', icon: '🦁' };
+            if (c.includes('타이베이') || c.includes('대만')) return { ...themes[4], code: 'TPE', enName: 'TAIPEI', icon: '🏮' };
             if (c.includes('상하이')) return themes[4];
+            if (c.includes('홍콩')) return { ...themes[4], code: 'HKG', enName: 'HONG KONG', icon: '🌃' };
             if (c.includes('부산')) return { ...themes[2], code: 'PUS', enName: 'BUSAN', icon: '🌉' };
+            if (c.includes('서울')) return { ...themes[2], code: 'SEL', enName: 'SEOUL', icon: '🏙️' };
+            if (c.includes('강릉') || c.includes('속초')) return { ...themes[2], code: 'YNY', enName: 'GANGWON', icon: '🌊' };
+            if (c.includes('경주')) return { ...themes[0], code: 'GJU', enName: 'GYEONGJU', icon: '🏛️' };
+            if (c.includes('여수')) return { ...themes[2], code: 'RSU', enName: 'YEOSU', icon: '⚓' };
+            if (c.includes('전주')) return { ...themes[0], code: 'JJN', enName: 'JEONJU', icon: '🏯' };
+            if (c.includes('괌') || c.includes('사이판')) return { ...themes[2], code: 'GUM', enName: 'GUAM', icon: '🌺' };
+            if (c.includes('하와이')) return { ...themes[2], code: 'HNL', enName: 'HAWAII', icon: '🏄' };
             if (c.includes('파리')) return { ...themes[4], code: 'CDG', enName: 'PARIS', icon: '🥐' };
-            return { ...themes[idx % themes.length], enName: c ? c.toUpperCase() : 'HOLIDAY' };
+            if (c.includes('로마')) return { ...themes[4], code: 'FCO', enName: 'ROME', icon: '🍕' };
+            if (c.includes('바르셀로나')) return { ...themes[4], code: 'BCN', enName: 'BARCELONA', icon: '💃' };
+            return { ...themes[idx % themes.length], enName: c ? c.replace(/^[^·]+·\s*/, '').toUpperCase() : 'HOLIDAY' };
         }
+
+        const ORIGIN_OPTIONS = [
+            { value: 'TAE|DAEGU', label: '🛫 대구 (TAE · DAEGU)' },
+            { value: 'PUS|BUSAN', label: '🛫 부산/김해 (PUS · BUSAN)' },
+            { value: 'ICN|INCHEON', label: '🛫 인천 (ICN · INCHEON)' },
+            { value: 'GMP|SEOUL', label: '🛫 서울/김포 (GMP · SEOUL)' },
+            { value: 'CJJ|CHEONGJU', label: '🛫 청주 (CJJ · CHEONGJU)' },
+            { value: 'CJU|JEJU', label: '🛫 제주 (CJU · JEJU)' },
+            { value: 'MWX|GWANGJU', label: '🛫 무안/광주 (MWX · GWANGJU)' },
+            { value: 'KTX|TRAIN/CAR', label: '🚄 기차/자차 (KTX · CAR)' }
+        ];
+
+        const DESTINATION_GROUPS = [
+            {
+                group: '🇰🇷 국내 인기 여행지',
+                items: ['대한민국 · 제주도', '대한민국 · 부산', '대한민국 · 서울', '대한민국 · 강릉/속초', '대한민국 · 경주', '대한민국 · 여수', '대한민국 · 전주']
+            },
+            {
+                group: '🇯🇵 일본',
+                items: ['일본 · 후쿠오카', '일본 · 도쿄', '일본 · 오사카', '일본 · 교토', '일본 · 삿포로', '일본 · 오키나와']
+            },
+            {
+                group: '🌴 동남아시아',
+                items: ['베트남 · 다낭', '베트남 · 나트랑', '베트남 · 푸꾸옥', '태국 · 방콕', '태국 · 치앙마이', '필리핀 · 세부', '싱가포르 · 싱가포르']
+            },
+            {
+                group: '🥟 중화권',
+                items: ['대만 · 타이베이', '중국 · 상하이', '홍콩 · 홍콩']
+            },
+            {
+                group: '🌍 미주 · 유럽',
+                items: ['미국 · 괌/사이판', '미국 · 하와이', '프랑스 · 파리', '이탈리아 · 로마', '스페인 · 바르셀로나']
+            }
+        ];
+
+        function getTripOriginMeta(trip) {
+            if (trip && trip.originCode) {
+                return { code: trip.originCode, enName: trip.originEn || trip.originCode };
+            }
+            if (trip && trip.id === 'trip_fukuoka_2027') {
+                return { code: 'PUS', enName: 'BUSAN' };
+            }
+            return { code: 'TAE', enName: 'DAEGU' };
+        }
+
+        function buildOriginSelectHtml(prefix, selectedCode = 'TAE', selectedEn = 'DAEGU') {
+            const targetVal = `${selectedCode}|${selectedEn}`;
+            const isPreset = ORIGIN_OPTIONS.some(o => o.value === targetVal);
+            const optionsHtml = ORIGIN_OPTIONS.map(o =>
+                `<option value="${o.value}" ${isPreset && o.value === targetVal ? 'selected' : ''}>${o.label}</option>`
+            ).join('');
+
+            return `
+                <select id="${prefix}-origin-select" onchange="toggleCustomOriginInput('${prefix}')" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                    ${optionsHtml}
+                    <option value="__custom__" ${!isPreset ? 'selected' : ''}>✍️ 기타 출발지 직접 입력...</option>
+                </select>
+                <div id="${prefix}-origin-custom-wrap" class="${isPreset ? 'hidden' : ''} grid grid-cols-2 gap-2 mt-2">
+                    <input type="text" id="${prefix}-origin-custom-code" maxlength="5" value="${!isPreset ? selectedCode : ''}" placeholder="코드 (예: TAE)" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold uppercase outline-none focus:border-cyan-400">
+                    <input type="text" id="${prefix}-origin-custom-en" maxlength="15" value="${!isPreset ? selectedEn : ''}" placeholder="영문명 (예: DAEGU)" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold uppercase outline-none focus:border-cyan-400">
+                </div>
+            `;
+        }
+
+        window.toggleCustomOriginInput = function(prefix) {
+            const sel = document.getElementById(`${prefix}-origin-select`);
+            const wrap = document.getElementById(`${prefix}-origin-custom-wrap`);
+            if (sel && wrap) {
+                if (sel.value === '__custom__') wrap.classList.remove('hidden');
+                else wrap.classList.add('hidden');
+            }
+        };
+
+        function readOriginFromForm(prefix) {
+            const sel = document.getElementById(`${prefix}-origin-select`);
+            if (!sel) return { code: 'TAE', enName: 'DAEGU' };
+            if (sel.value === '__custom__') {
+                const c = (document.getElementById(`${prefix}-origin-custom-code`)?.value || '').trim().toUpperCase() || 'DEP';
+                const e = (document.getElementById(`${prefix}-origin-custom-en`)?.value || '').trim().toUpperCase() || c;
+                return { code: c, enName: e };
+            }
+            const [code, enName] = sel.value.split('|');
+            return { code: code || 'TAE', enName: enName || 'DAEGU' };
+        }
+
+        function buildCitySelectHtml(prefix, currentCity = '대한민국 · 제주도') {
+            const allPresetCities = DESTINATION_GROUPS.flatMap(g => g.items);
+            const isPreset = !currentCity || allPresetCities.includes(currentCity);
+            const groupsHtml = DESTINATION_GROUPS.map(g => `
+                <optgroup label="${g.group}">
+                    ${g.items.map(item => `<option value="${item}" ${item === currentCity ? 'selected' : ''}>${item}</option>`).join('')}
+                </optgroup>
+            `).join('');
+
+            return `
+                <select id="${prefix}-city-select" onchange="toggleCustomCityInput('${prefix}')" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                    ${groupsHtml}
+                    <option value="__custom__" ${!isPreset ? 'selected' : ''}>✍️ 기타 도시 직접 입력...</option>
+                </select>
+                <input type="text" id="${prefix}-city-custom" value="${!isPreset ? (currentCity || '').replace(/"/g, '&quot;') : ''}" placeholder="예: 스위스 · 인터라켄"
+                    class="${isPreset ? 'hidden' : ''} mt-2 w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+            `;
+        }
+
+        window.toggleCustomCityInput = function(prefix) {
+            const sel = document.getElementById(`${prefix}-city-select`);
+            const inp = document.getElementById(`${prefix}-city-custom`);
+            if (sel && inp) {
+                if (sel.value === '__custom__') {
+                    inp.classList.remove('hidden');
+                    inp.focus();
+                } else {
+                    inp.classList.add('hidden');
+                }
+            }
+        };
+
+        function readCityFromForm(prefix) {
+            const sel = document.getElementById(`${prefix}-city-select`);
+            if (!sel) return '대한민국 · 제주도';
+            if (sel.value === '__custom__') {
+                return (document.getElementById(`${prefix}-city-custom`)?.value || '').trim() || '여행지';
+            }
+            return sel.value;
+        }
+
+        function parseIsoDatesFromKoreanStr(datesStr) {
+            if (!datesStr) return { startIso: '', endIso: '' };
+            const startMatch = datesStr.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+            if (!startMatch) return { startIso: '', endIso: '' };
+            const sy = parseInt(startMatch[1], 10);
+            const sm = parseInt(startMatch[2], 10);
+            const sd = parseInt(startMatch[3], 10);
+            const startIso = `${sy}-${String(sm).padStart(2, '0')}-${String(sd).padStart(2, '0')}`;
+
+            const rest = datesStr.slice(startMatch.index + startMatch[0].length);
+            const endFullMatch = rest.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+            if (endFullMatch) {
+                const ey = parseInt(endFullMatch[1], 10);
+                const em = parseInt(endFullMatch[2], 10);
+                const ed = parseInt(endFullMatch[3], 10);
+                return { startIso, endIso: `${ey}-${String(em).padStart(2, '0')}-${String(ed).padStart(2, '0')}` };
+            }
+            const endShortMatch = rest.match(/(\d{1,2})[./-](\d{1,2})/);
+            if (endShortMatch) {
+                const em = parseInt(endShortMatch[1], 10);
+                const ed = parseInt(endShortMatch[2], 10);
+                const ey = em < sm ? sy + 1 : sy;
+                return { startIso, endIso: `${ey}-${String(em).padStart(2, '0')}-${String(ed).padStart(2, '0')}` };
+            }
+            return { startIso, endIso: startIso };
+        }
+
+        function formatKoreanTripDates(startIso, endIso) {
+            if (!startIso) return '날짜 미정';
+            const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+            const [sy, sm, sd] = startIso.split('-').map(Number);
+            const sDate = new Date(sy, sm - 1, sd);
+            const sStr = `${sy}.${String(sm).padStart(2, '0')}.${String(sd).padStart(2, '0')}(${weekdays[sDate.getDay()]})`;
+
+            if (!endIso || endISOEqual(startIso, endIso)) return sStr;
+            const [ey, em, ed] = endIso.split('-').map(Number);
+            const eDate = new Date(ey, em - 1, ed);
+            const eStr = ey === sy
+                ? `${String(em).padStart(2, '0')}.${String(ed).padStart(2, '0')}(${weekdays[eDate.getDay()]})`
+                : `${ey}.${String(em).padStart(2, '0')}.${String(ed).padStart(2, '0')}(${weekdays[eDate.getDay()]})`;
+            return `${sStr} - ${eStr}`;
+        }
+
+        function endISOEqual(a, b) {
+            return (a || '') === (b || '');
+        }
+
+        function calcTripDaysCount(startIso, endIso) {
+            if (!startIso || !endIso) return null;
+            const [sy, sm, sd] = startIso.split('-').map(Number);
+            const [ey, em, ed] = endIso.split('-').map(Number);
+            const sDate = new Date(sy, sm - 1, sd);
+            const eDate = new Date(ey, em - 1, ed);
+            const diff = Math.round((eDate - sDate) / (1000 * 60 * 60 * 24)) + 1;
+            return diff >= 1 ? Math.min(diff, 30) : 1;
+        }
+
+        window.handleCalendarDateChange = function(prefix) {
+            const startEl = document.getElementById(`${prefix}-start-date`);
+            const endEl = document.getElementById(`${prefix}-end-date`);
+            const previewEl = document.getElementById(`${prefix}-date-preview`);
+            if (!startEl || !endEl) return;
+
+            if (startEl.value) {
+                endEl.min = startEl.value;
+                if (!endEl.value || endEl.value < startEl.value) {
+                    endEl.value = startEl.value;
+                }
+            }
+            const formatted = formatKoreanTripDates(startEl.value, endEl.value);
+            const daysCnt = calcTripDaysCount(startEl.value, endEl.value);
+            if (previewEl) {
+                previewEl.textContent = daysCnt
+                    ? `📅 ${formatted} (${daysCnt > 1 ? `${daysCnt - 1}박 ${daysCnt}일` : '당일치기'})`
+                    : '📅 달력에서 가는 날과 오는 날을 선택해 주세요';
+            }
+            const daysInput = document.getElementById(`${prefix}-days`);
+            if (daysInput && daysCnt) {
+                daysInput.value = daysCnt;
+            }
+        };
 
         function renderTripsHomeGrid() {
             document.getElementById('home-user-greeting').textContent = state.currentUser.nickname;
@@ -1877,6 +2106,7 @@
 
             const cardsHtml = state.trips.map((t, idx) => {
                 const theme = getTripCardTheme(t.city, idx);
+                const originMeta = getTripOriginMeta(t);
                 const totalSpots = (t.days || []).reduce((acc, d) => acc + (d.items ? d.items.length : 0), 0);
                 const totalExpense = (t.expenses || []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
                 const members = ensureTripMembers(t);
@@ -1910,8 +2140,8 @@
                             <div class="flex items-center justify-between gap-2 mb-2.5 bg-white/80 rounded-2xl px-3.5 py-2 border border-gray-100">
                                 <div>
                                     <div class="text-[10px] text-gray-400 font-cute-en">FROM</div>
-                                    <div class="text-lg text-gray-800 font-cute-en leading-none">${t.id === 'trip_fukuoka_2027' ? 'PUS' : 'TAE'}</div>
-                                    <div class="text-[10px] text-gray-400 mt-0.5">${t.id === 'trip_fukuoka_2027' ? 'BUSAN' : 'DAEGU'}</div>
+                                    <div class="text-lg text-gray-800 font-cute-en leading-none">${originMeta.code}</div>
+                                    <div class="text-[10px] text-gray-400 mt-0.5">${originMeta.enName}</div>
                                 </div>
                                 <div class="flex-1 flex flex-col items-center px-2">
                                     <span class="text-lg animate-pulse">✈️</span>
@@ -2046,20 +2276,34 @@
                         <input type="text" id="new-trip-title" required placeholder="예: 오사카 미식 3박 4일" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 도시/지역</label>
-                        <input type="text" id="new-trip-city" required placeholder="예: 제주도, 후쿠오카, 방콕, 파리" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">출발지 (FROM)</label>
+                        ${buildOriginSelectHtml('new-trip', 'TAE', 'DAEGU')}
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 기간</label>
-                            <input type="text" id="new-trip-dates" placeholder="2026.07.01 ~ 07.04" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-gray-600 mb-1">일수 (Day)</label>
-                            <input type="number" id="new-trip-days" min="1" max="15" value="3" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
-                        </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 도시 (TO)</label>
+                        ${buildCitySelectHtml('new-trip', '대한민국 · 제주도')}
                     </div>
-                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md mt-2">여행 폴더 생성하기</button>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 기간 (달력 선택)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="block text-[11px] text-gray-400 mb-0.5">가는 날</span>
+                                <input type="date" id="new-trip-start-date" onchange="handleCalendarDateChange('new-trip')" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold outline-none focus:border-cyan-400 bg-white">
+                            </div>
+                            <div>
+                                <span class="block text-[11px] text-gray-400 mb-0.5">오는 날</span>
+                                <input type="date" id="new-trip-end-date" onchange="handleCalendarDateChange('new-trip')" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold outline-none focus:border-cyan-400 bg-white">
+                            </div>
+                        </div>
+                        <p id="new-trip-date-preview" class="mt-1.5 text-xs font-bold text-cyan-700 bg-cyan-50/70 px-3 py-1.5 rounded-xl">
+                            📅 달력에서 가는 날과 오는 날을 선택해 주세요
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">일수 (Day 자동 계산 · 수정 가능)</label>
+                        <input type="number" id="new-trip-days" min="1" max="30" value="3" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md mt-2">여행 티켓 발급하기 🎫</button>
                 </form>
             `);
         };
@@ -2067,14 +2311,19 @@
         window.createNewTrip = async function(e) {
             e.preventDefault();
             const title = document.getElementById('new-trip-title').value.trim();
-            const city = document.getElementById('new-trip-city').value.trim();
-            const dates = document.getElementById('new-trip-dates').value.trim() || '날짜 미정';
+            const origin = readOriginFromForm('new-trip');
+            const city = readCityFromForm('new-trip');
+            const startIso = document.getElementById('new-trip-start-date')?.value || '';
+            const endIso = document.getElementById('new-trip-end-date')?.value || startIso;
+            const dates = startIso ? formatKoreanTripDates(startIso, endIso) : '날짜 미정';
             const dayCount = parseInt(document.getElementById('new-trip-days').value, 10) || 3;
 
             const days = Array.from({ length: dayCount }, (_, i) => ({ day: i + 1, items: [] }));
             const newTrip = {
                 id: 'trip_' + Date.now(),
                 title,
+                originCode: origin.code,
+                originEn: origin.enName,
                 city,
                 dates,
                 members: [state.currentUser.nickname],
@@ -2091,12 +2340,18 @@
             await persistUserTrips();
             closeModal();
             renderAll();
-            showToast(`'${title}' 여행 폴더가 만들어졌어요!`);
+            showToast(`'${title}' 여행 티켓이 발급되었어요!`);
         };
 
         window.openEditTripModal = function() {
             const trip = getCurrentTrip();
             if (!trip) return;
+            const originMeta = getTripOriginMeta(trip);
+            const parsedDates = parseIsoDatesFromKoreanStr(trip.dates);
+            const previewText = parsedDates.startIso
+                ? `📅 ${formatKoreanTripDates(parsedDates.startIso, parsedDates.endIso)}`
+                : `📅 ${trip.dates || '날짜 미정'}`;
+
             openModal(`
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-black text-gray-900">여행 정보 수정 ✏️</h3>
@@ -2108,12 +2363,28 @@
                         <input type="text" id="edit-trip-title" required value="${(trip.title || '').replace(/"/g, '&quot;')}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 도시</label>
-                        <input type="text" id="edit-trip-city" required value="${(trip.city || '').replace(/"/g, '&quot;')}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">출발지 (FROM)</label>
+                        ${buildOriginSelectHtml('edit-trip', originMeta.code, originMeta.enName)}
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 기간</label>
-                        <input type="text" id="edit-trip-dates" value="${(trip.dates || '').replace(/"/g, '&quot;')}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 도시 (TO)</label>
+                        ${buildCitySelectHtml('edit-trip', trip.city || '대한민국 · 제주도')}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">여행 기간 (달력 선택)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="block text-[11px] text-gray-400 mb-0.5">가는 날</span>
+                                <input type="date" id="edit-trip-start-date" value="${parsedDates.startIso}" onchange="handleCalendarDateChange('edit-trip')" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold outline-none focus:border-cyan-400 bg-white">
+                            </div>
+                            <div>
+                                <span class="block text-[11px] text-gray-400 mb-0.5">오는 날</span>
+                                <input type="date" id="edit-trip-end-date" value="${parsedDates.endIso}" onchange="handleCalendarDateChange('edit-trip')" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold outline-none focus:border-cyan-400 bg-white">
+                            </div>
+                        </div>
+                        <p id="edit-trip-date-preview" class="mt-1.5 text-xs font-bold text-cyan-700 bg-cyan-50/70 px-3 py-1.5 rounded-xl">
+                            ${previewText}
+                        </p>
                     </div>
                     <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-sm">수정 완료</button>
                 </form>
@@ -2128,9 +2399,16 @@
         window.saveEditedTrip = async function(e) {
             e.preventDefault();
             const trip = getCurrentTrip();
+            const origin = readOriginFromForm('edit-trip');
             trip.title = document.getElementById('edit-trip-title').value.trim();
-            trip.city = document.getElementById('edit-trip-city').value.trim();
-            trip.dates = document.getElementById('edit-trip-dates').value.trim();
+            trip.originCode = origin.code;
+            trip.originEn = origin.enName;
+            trip.city = readCityFromForm('edit-trip');
+            const startIso = document.getElementById('edit-trip-start-date')?.value || '';
+            const endIso = document.getElementById('edit-trip-end-date')?.value || startIso;
+            if (startIso) {
+                trip.dates = formatKoreanTripDates(startIso, endIso);
+            }
             state.liveSearchResults = null;
             await persistUserTrips();
             closeModal();
@@ -2178,13 +2456,10 @@
             e.preventDefault();
             const name = document.getElementById('new-member-name').value.trim();
             const trip = getCurrentTrip();
-            if (name && trip) {
-                if (!trip.members) trip.members = [state.currentUser.nickname];
-                if (!trip.members.includes(name)) {
-                    trip.members.push(name);
-                    await persistUserTrips();
-                    renderAll();
-                }
+            if (name && !trip.members.includes(name)) {
+                trip.members.push(name);
+                await persistUserTrips();
+                renderAll();
             }
             closeModal();
         };
@@ -2192,28 +2467,24 @@
         window.removeMemberFromTrip = async function(memberName) {
             const trip = getCurrentTrip();
             if (!trip || !Array.isArray(trip.members)) return;
-            if (memberName === state.currentUser.nickname) {
-                showToast("본인은 동행자에서 삭제할 수 없어요!");
-                return;
-            }
             trip.members = trip.members.filter(m => m !== memberName);
             await persistUserTrips();
             renderAll();
-            showToast(`'${memberName}'님이 동행자에서 삭제되었어요.`);
+            showToast(`'${memberName}'님을 동행자 목록에서 뺐어요.`);
         };
 
         // ==================== 메인 탭 전환 ====================
         window.switchMainTab = function(tab) {
             state.currentTab = tab;
             ['itinerary', 'wishlist', 'budget', 'checklist'].forEach(t => {
-                const btn = document.getElementById(`nav-${t}`);
                 const panel = document.getElementById(`panel-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
                 if (t === tab) {
-                    btn.className = "py-2.5 px-1 rounded-xl text-xs sm:text-sm font-black bg-triple-mint text-white shadow-xs transition flex items-center justify-center gap-1";
                     panel.classList.remove('hidden');
+                    btn.className = "py-2.5 px-1 rounded-xl text-xs sm:text-sm font-black bg-triple-mint text-white shadow-xs transition flex items-center justify-center gap-1";
                 } else {
-                    btn.className = "py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:bg-gray-50 transition flex items-center justify-center gap-1";
                     panel.classList.add('hidden');
+                    btn.className = "py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:bg-gray-50 transition flex items-center justify-center gap-1";
                 }
             });
             if (tab === 'itinerary') {
@@ -2221,17 +2492,25 @@
             }
         };
 
-        // ==================== TAB 1: 일정표 & 지도 렌더링 ====================
+        // ==================== TAB 1: 일정표 & 지도 ====================
         function renderDayBar(trip) {
             const container = document.getElementById('day-pills-container');
             container.innerHTML = trip.days.map(d => {
                 const active = d.day === state.currentDay;
                 return `
-                    <button onclick="selectDay(${d.day})" class="px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 transition ${active ? 'bg-triple-mint text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">
-                        Day ${d.day}
-                    </button>
+                    <div class="inline-flex items-center rounded-xl transition shrink-0 ${active ? 'bg-gray-900 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">
+                        <button type="button" onclick="selectDay(${d.day})" class="py-1.5 text-xs font-black ${trip.days.length > 1 ? 'pl-3.5 pr-2' : 'px-3.5'}">
+                            Day ${d.day}
+                        </button>
+                        ${trip.days.length > 1 ? `
+                            <button type="button" onclick="removeDay(${d.day})" title="Day ${d.day} 삭제" class="pr-2.5 pl-0.5 py-1.5 text-[11px] font-bold opacity-65 hover:opacity-100 hover:text-rose-400 transition">
+                                ×
+                            </button>
+                        ` : ''}
+                    </div>
                 `;
             }).join('');
+            document.getElementById('day-schedule-heading').textContent = `Day ${state.currentDay} 타임라인`;
         }
 
         window.selectDay = function(dayNum) {
@@ -2247,21 +2526,103 @@
             trip.days.push({ day: nextDay, items: [] });
             state.currentDay = nextDay;
             await persistUserTrips();
-            renderAll();
-            showToast(`Day ${nextDay} 일차가 추가되었어요!`);
+            renderDayBar(trip);
+            renderScheduleList(trip);
+            showToast(`Day ${nextDay}이 추가되었어요!`);
         };
+
+        window.removeDay = async function(dayNum) {
+            const trip = getCurrentTrip();
+            if (!trip || !Array.isArray(trip.days) || trip.days.length <= 1) {
+                showToast("최소 1개의 일차는 남아 있어야 해요!");
+                return;
+            }
+            trip.days = trip.days.filter(d => d.day !== dayNum);
+            trip.days.forEach((d, i) => { d.day = i + 1; });
+            if (state.currentDay > trip.days.length) {
+                state.currentDay = trip.days.length;
+            }
+            await persistUserTrips();
+            renderDayBar(trip);
+            renderScheduleList(trip);
+            showToast(`일차가 삭제되어 총 ${trip.days.length}일 일정으로 정리되었어요!`);
+        };
+
+        function buildTenMinTimeSelectorHtml(prefix, time24 = '') {
+            const hasTime = Boolean(time24 && time24.includes(':'));
+            const parts = hasTime ? time24.split(':') : ['12', '00'];
+            const h = (parts[0] || '12').padStart(2, '0');
+            const rawM = parseInt(parts[1] || '0', 10);
+            const snappedM = String((Math.round(rawM / 10) * 10) % 60).padStart(2, '0');
+
+            const hourOptions = [
+                `<option value="" ${!hasTime ? 'selected' : ''}>⏰ 시간 미정</option>`,
+                ...Array.from({ length: 24 }, (_, i) => {
+                    const hh = String(i).padStart(2, '0');
+                    const ampm = i < 12 ? '오전' : '오후';
+                    const dispH = i === 0 ? 12 : (i > 12 ? i - 12 : i);
+                    return `<option value="${hh}" ${hasTime && hh === h ? 'selected' : ''}>${ampm} ${dispH}시</option>`;
+                })
+            ].join('');
+
+            const minOptions = ['00', '10', '20', '30', '40', '50'].map(mm =>
+                `<option value="${mm}" ${mm === snappedM ? 'selected' : ''}>${mm}분</option>`
+            ).join('');
+
+            return `
+                <div class="grid ${hasTime ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5" id="${prefix}-time-grid">
+                    <select id="${prefix}-hour" onchange="toggleTenMinMinuteBox('${prefix}')" class="w-full px-2.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                        ${hourOptions}
+                    </select>
+                    <select id="${prefix}-min" class="${hasTime ? '' : 'hidden'} w-full px-2.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                        ${minOptions}
+                    </select>
+                </div>
+            `;
+        }
+
+        window.toggleTenMinMinuteBox = function(prefix) {
+            const hourEl = document.getElementById(`${prefix}-hour`);
+            const minEl = document.getElementById(`${prefix}-min`);
+            const gridEl = document.getElementById(`${prefix}-time-grid`);
+            if (!hourEl || !minEl || !gridEl) return;
+            if (hourEl.value) {
+                minEl.classList.remove('hidden');
+                gridEl.classList.remove('grid-cols-1');
+                gridEl.classList.add('grid-cols-2');
+            } else {
+                minEl.classList.add('hidden');
+                gridEl.classList.remove('grid-cols-2');
+                gridEl.classList.add('grid-cols-1');
+            }
+        };
+
+        function readTenMinTimeSelector(prefix) {
+            const hh = document.getElementById(`${prefix}-hour`)?.value || '';
+            if (!hh) return '';
+            const mm = document.getElementById(`${prefix}-min`)?.value || '00';
+            return `${hh}:${mm}`;
+        }
+
+        function sortScheduleItemsByTime(items) {
+            items.sort((a, b) => {
+                const ta = a.time || '99:99';
+                const tb = b.time || '99:99';
+                return ta.localeCompare(tb);
+            });
+        }
 
         function renderScheduleList(trip) {
             const dayObj = trip.days.find(d => d.day === state.currentDay) || trip.days[0];
             const items = dayObj ? dayObj.items : [];
-            document.getElementById('day-schedule-heading').textContent = `Day ${dayObj.day} 타임라인 (${items.length}곳)`;
-
             const listEl = document.getElementById('schedule-timeline-list');
+
             if (items.length === 0) {
                 listEl.innerHTML = `
-                    <div class="py-10 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                        <p class="text-xs font-bold text-gray-400 mb-2">아직 등록된 일정이 없어요</p>
-                        <button onclick="openAddScheduleModal()" class="px-3.5 py-2 bg-white border border-gray-200 text-gray-700 font-extrabold text-xs rounded-xl hover:bg-gray-100">+ 첫 일정 넣기</button>
+                    <div class="py-10 text-center text-gray-400">
+                        <div class="text-3xl mb-2">🗺️</div>
+                        <p class="text-sm font-bold">아직 등록된 일정이 없어요</p>
+                        <p class="text-xs mt-1">위 [+ 일정 추가] 버튼을 눌러 첫 장소를 넣어보세요!</p>
                     </div>
                 `;
             } else {
@@ -2287,9 +2648,8 @@
                             </div>
                             <div onclick="openEditScheduleModal(${idx})" title="클릭하여 일정 수정" class="flex-1 min-w-0 cursor-pointer group">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="text-xs font-black text-cyan-600">${item.time || '시간 미정'}</span>
+                                    ${item.time ? `<span class="text-xs font-black text-cyan-600">${item.time}</span>` : ''}
                                     <span class="px-2 py-0.5 bg-white text-gray-600 text-[10px] font-extrabold rounded-md border border-gray-200">${displayCat}</span>
-                                    <span class="text-[10px] text-gray-300 group-hover:text-cyan-500 transition">✏️ 탭하여 수정</span>
                                 </div>
                                 <h4 class="font-black text-gray-900 group-hover:text-cyan-700 text-sm sm:text-base mt-0.5 transition">${item.place}</h4>
                                 ${item.memo ? `<p class="text-xs text-gray-500 mt-1">${item.memo}</p>` : ''}
@@ -2310,41 +2670,6 @@
             renderMap(trip);
         }
 
-        function buildTenMinTimeSelectorHtml(prefix, time24 = '12:00') {
-            const parts = (time24 || '12:00').split(':');
-            const h = (parts[0] || '12').padStart(2, '0');
-            const rawM = parseInt(parts[1] || '0', 10);
-            const snappedM = String((Math.round(rawM / 10) * 10) % 60).padStart(2, '0');
-
-            const hourOptions = Array.from({ length: 24 }, (_, i) => {
-                const hh = String(i).padStart(2, '0');
-                const ampm = i < 12 ? '오전' : '오후';
-                const dispH = i === 0 ? 12 : (i > 12 ? i - 12 : i);
-                return `<option value="${hh}" ${hh === h ? 'selected' : ''}>${ampm} ${dispH}시</option>`;
-            }).join('');
-
-            const minOptions = ['00', '10', '20', '30', '40', '50'].map(mm =>
-                `<option value="${mm}" ${mm === snappedM ? 'selected' : ''}>${mm}분</option>`
-            ).join('');
-
-            return `
-                <div class="grid grid-cols-2 gap-1.5">
-                    <select id="${prefix}-hour" class="w-full px-2.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none focus:border-cyan-400">
-                        ${hourOptions}
-                    </select>
-                    <select id="${prefix}-min" class="w-full px-2.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none focus:border-cyan-400">
-                        ${minOptions}
-                    </select>
-                </div>
-            `;
-        }
-
-        function readTenMinTimeSelector(prefix) {
-            const hh = document.getElementById(`${prefix}-hour`)?.value || '12';
-            const mm = document.getElementById(`${prefix}-min`)?.value || '00';
-            return `${hh}:${mm}`;
-        }
-
         window.openEditScheduleModal = function(idx) {
             const trip = getCurrentTrip();
             if (!trip) return;
@@ -2363,8 +2688,8 @@
                 </div>
                 <form onsubmit="saveEditedSchedule(event, ${idx})" class="space-y-3">
                     <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (10분 단위)</label>
-                        ${buildTenMinTimeSelectorHtml('edit-sched', item.time || '12:00')}
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (선택 · 미정 가능)</label>
+                        ${buildTenMinTimeSelectorHtml('edit-sched', item.time || '')}
                     </div>
                     <div>
                         <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
@@ -2645,7 +2970,7 @@
                                     <input type="checkbox" name="import-sched-chk" value="${d.day}:${i}" class="w-4 h-4 accent-cyan-500 rounded shrink-0">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-1.5">
-                                            <span class="text-[11px] font-black text-cyan-600">${it.time || '시간 미정'}</span>
+                                            ${it.time ? `<span class="text-[11px] font-black text-cyan-600">${it.time}</span>` : ''}
                                             <span class="text-[10px] px-1.5 py-0.2 bg-white border border-gray-200 rounded text-gray-500">${it.category || '장소'}</span>
                                         </div>
                                         <div class="font-black text-xs sm:text-sm text-gray-900 truncate">${it.place}</div>
@@ -2705,8 +3030,8 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (10분 단위)</label>
-                                ${buildTenMinTimeSelectorHtml('sched', '12:00')}
+                                <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (선택 · 미정 가능)</label>
+                                ${buildTenMinTimeSelectorHtml('sched', '')}
                             </div>
                             <div>
                                 <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
@@ -2893,7 +3218,7 @@
                 }
             });
 
-            targetDayObj.items.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            sortScheduleItemsByTime(targetDayObj.items);
             await persistUserTrips();
             closeModal();
             renderScheduleList(trip);
@@ -2931,7 +3256,7 @@
                 lat: isNaN(lat) ? undefined : lat,
                 lng: isNaN(lng) ? undefined : lng
             });
-            dayObj.items.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            sortScheduleItemsByTime(dayObj.items);
 
             await persistUserTrips();
             closeModal();
