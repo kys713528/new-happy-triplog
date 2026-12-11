@@ -16,11 +16,6 @@ steps:
 - name: Checkout repository
 uses: actions/checkout@v4
 
-  - name: Set up Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '22'
-
   - name: Set up Java
     uses: actions/setup-java@v4
     with:
@@ -88,35 +83,180 @@ uses: actions/checkout@v4
       git diff --staged --quiet || git commit -m "Add custom HAPPY TRIPLOG app icon and manifest"
       git push || true
 
-  - name: Install Bubblewrap & Configure Pre-installed SDK
+  - name: Scaffold Non-Interactive Android WebView/TWA App
     run: |
-      npm install -g @bubblewrap/cli
-      mkdir -p ~/.bubblewrap
-      cat << EOF > ~/.bubblewrap/config.json
-      {
-        "jdkPath": "$JAVA_HOME",
-        "androidSdkPath": "$ANDROID_HOME"
+      mkdir -p android-app/app/src/main/java/com/happytriplog/app
+      mkdir -p android-app/app/src/main/res/mipmap-xxxhdpi
+      mkdir -p android-app/app/src/main/res/values
+      cp icon-512.png android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+      cp icon-512.png android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+      cat << 'EOF' > android-app/settings.gradle
+      pluginManagement {
+          repositories {
+              google()
+              mavenCentral()
+              gradlePluginPortal()
+          }
+      }
+      dependencyResolutionManagement {
+          repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+          repositories {
+              google()
+              mavenCentral()
+          }
+      }
+      rootProject.name = "HappyTriplog"
+      include ':app'
+      EOF
+
+      cat << 'EOF' > android-app/build.gradle
+      plugins {
+          id 'com.android.application' version '8.2.2' apply false
       }
       EOF
 
-  - name: Initialize & Build Android APK
+      cat << 'EOF' > android-app/gradle.properties
+      org.gradle.jvmargs=-Xmx2048m
+      android.useAndroidX=true
+      EOF
+
+      cat << 'EOF' > android-app/app/build.gradle
+      plugins {
+          id 'com.android.application'
+      }
+      android {
+          namespace 'com.happytriplog.app'
+          compileSdk 34
+          defaultConfig {
+              applicationId "com.happytriplog.app"
+              minSdk 23
+              targetSdk 34
+              versionCode 1
+              versionName "1.0"
+          }
+          buildTypes {
+              release {
+                  minifyEnabled false
+              }
+          }
+          compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+          }
+      }
+      dependencies {
+          implementation 'androidx.appcompat:appcompat:1.6.1'
+      }
+      EOF
+
+      cat << 'EOF' > android-app/app/src/main/res/values/styles.xml
+      <resources>
+          <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="colorPrimary">#15b8c7</item>
+              <item name="colorPrimaryDark">#15b8c7</item>
+              <item name="colorAccent">#15b8c7</item>
+              <item name="android:statusBarColor">#15b8c7</item>
+          </style>
+      </resources>
+      EOF
+
+      cat << 'EOF' > android-app/app/src/main/AndroidManifest.xml
+      <?xml version="1.0" encoding="utf-8"?>
+      <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <uses-permission android:name="android.permission.INTERNET" />
+          <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+          <application
+              android:allowBackup="true"
+              android:icon="@mipmap/ic_launcher"
+              android:roundIcon="@mipmap/ic_launcher_round"
+              android:label="HAPPY TRIPLOG"
+              android:theme="@style/AppTheme"
+              android:usesCleartextTraffic="true">
+              <activity
+                  android:name=".MainActivity"
+                  android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden">
+                  <intent-filter>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent-filter>
+              </activity>
+          </application>
+      </manifest>
+      EOF
+
+      cat << 'EOF' > android-app/app/src/main/java/com/happytriplog/app/MainActivity.java
+      package com.happytriplog.app;
+
+      import android.content.Intent;
+      import android.net.Uri;
+      import android.os.Bundle;
+      import android.webkit.CookieManager;
+      import android.webkit.WebChromeClient;
+      import android.webkit.WebResourceRequest;
+      import android.webkit.WebSettings;
+      import android.webkit.WebView;
+      import android.webkit.WebViewClient;
+      import androidx.appcompat.app.AppCompatActivity;
+
+      public class MainActivity extends AppCompatActivity {
+          private WebView webView;
+          private static final String APP_URL = "https://kys713528.github.io/new-happy-triplog/";
+
+          @Override
+          protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              webView = new WebView(this);
+              setContentView(webView);
+
+              WebSettings settings = webView.getSettings();
+              settings.setJavaScriptEnabled(true);
+              settings.setDomStorageEnabled(true);
+              settings.setDatabaseEnabled(true);
+              settings.setLoadWithOverviewMode(true);
+              settings.setUseWideViewPort(true);
+
+              CookieManager.getInstance().setAcceptCookie(true);
+              CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+              webView.setWebChromeClient(new WebChromeClient());
+              webView.setWebViewClient(new WebViewClient() {
+                  @Override
+                  public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                      String url = request.getUrl().toString();
+                      if (url.startsWith("https://kys713528.github.io/new-happy-triplog")) {
+                          return false;
+                      }
+                      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                      return true;
+                  }
+              });
+
+              webView.loadUrl(APP_URL);
+          }
+
+          @Override
+          public void onBackPressed() {
+              if (webView != null && webView.canGoBack()) {
+                  webView.goBack();
+              } else {
+                  super.onBackPressed();
+              }
+          }
+      }
+      EOF
+
+  - name: Build & Sign Android APK
     run: |
-      yes | bubblewrap init --manifest ./manifest.webmanifest \
-        --packageName com.happytriplog.kys713528 \
-        --name "HAPPY TRIPLOG" \
-        --launcherName "TRIPLOG" \
-        --startUrl /new-happy-triplog/ \
-        --themeColor "#15b8c7" \
-        --backgroundColor "#f4f7fb" \
-        --iconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
-        --maskableIconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
-        --signingKeyAlias android \
-        --signingKeyPassword android123 \
-        --keyPassword android123
-      bubblewrap build --skipPwaValidation
+      cd android-app
+      gradle wrapper --gradle-version 8.5
+      ./gradlew assembleDebug
+      keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=HAPPY TRIPLOG,O=Android,C=KR"
+      cp app/build/outputs/apk/debug/app-debug.apk ../HAPPY-TRIPLOG.apk
 
   - name: Upload APK Artifact
     uses: actions/upload-artifact@v4
     with:
       name: happy-triplog-apk
-      path: "**/*.apk"
+      path: HAPPY-TRIPLOG.apk
