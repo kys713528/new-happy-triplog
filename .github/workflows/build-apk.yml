@@ -22,7 +22,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare Custom App Icon & Web Manifest
+      - name: Prepare Custom 3D App Icon & Web Manifest
         run: |
           pip install pillow || true
           python3 - << 'EOF'
@@ -32,7 +32,6 @@ jobs:
           if os.path.exists("icon-512.png"):
               src = Image.open("icon-512.png").convert("RGBA")
               w, h = src.size
-              # 가로가 넓은 이미지일 경우 가운데 정사각형 아이콘 영역을 깔끔하게 크롭
               if w != h:
                   side = int(min(w, h) * 0.84)
                   left = (w - side) // 2
@@ -40,8 +39,7 @@ jobs:
                   src = src.crop((left, top, left + side, top + side))
               img = src.resize((512, 512), Image.Resampling.LANCZOS)
           else:
-              size = 512
-              img = Image.new("RGBA", (size, size), (41, 211, 195, 255))
+              img = Image.new("RGBA", (512, 512), (41, 211, 195, 255))
 
           mask = Image.new("L", (512, 512), 0)
           ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (512, 512)], radius=110, fill=255)
@@ -75,16 +73,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add icon-512.png manifest.webmanifest
-          git diff --staged --quiet || git commit -m "Update custom 3D HAPPY TRIPLOG app icon"
+          git diff --staged --quiet || git commit -m "Apply custom 3D HAPPY TRIPLOG app icon"
           git push || true
 
       - name: Scaffold Non-Interactive Android WebView App
         run: |
           mkdir -p android-app/app/src/main/java/com/happytriplog/app
-          mkdir -p android-app/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android-app/app/src/main/res/values
-          cp icon-512.png android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp icon-512.png android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          for dpi in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p android-app/app/src/main/res/mipmap-$dpi
+            cp icon-512.png android-app/app/src/main/res/mipmap-$dpi/ic_launcher.png
+            cp icon-512.png android-app/app/src/main/res/mipmap-$dpi/ic_launcher_round.png
+          done
 
           cat << 'EOF' > android-app/settings.gradle
           pluginManagement {
@@ -127,8 +127,8 @@ jobs:
                   applicationId "com.happytriplog.app"
                   minSdk 23
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.1"
               }
               buildTypes {
                   release {
