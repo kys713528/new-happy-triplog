@@ -2626,9 +2626,13 @@
             state.mapInstance.fitBounds(L.latLngBounds(latlngs), { padding: [35, 35], maxZoom: 14 });
         }
 
+        window._schedSearchCandidates = [];
+
         window.openAddScheduleModal = function(prefillPlace = '', prefillCat = '식당', prefillLat = null, prefillLng = null) {
             const trip = getCurrentTrip();
+            const cityLabel = trip ? (trip.city || '여행지') : '여행지';
             const otherDays = trip ? trip.days.filter(d => d.items && d.items.length > 0) : [];
+            window._schedSearchCandidates = [];
 
             const importListHtml = otherDays.length === 0
                 ? `<div class="py-8 text-center text-xs text-gray-400 bg-gray-50 rounded-2xl">아직 다른 일차에 등록된 일정이 없어요!</div>`
@@ -2653,6 +2657,8 @@
                     </div>
                 `).join('');
 
+            const initialGmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((cityLabel + ' ' + prefillPlace).trim())}`;
+
             openModal(`
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-lg font-black text-gray-900">Day ${state.currentDay} 일정 추가</h3>
@@ -2662,7 +2668,7 @@
                 <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-2xl mb-4">
                     <button type="button" id="sched-modal-tab-new" onclick="switchSchedModalTab('new')"
                         class="py-2 text-xs font-black rounded-xl bg-white text-gray-900 shadow-2xs transition">
-                        ✍️ 새 장소 직접 입력
+                        ✍️ 장소 검색 · 직접 입력
                     </button>
                     <button type="button" id="sched-modal-tab-import" onclick="switchSchedModalTab('import')"
                         class="py-2 text-xs font-bold rounded-xl text-gray-500 hover:text-gray-800 transition">
@@ -2670,34 +2676,59 @@
                     </button>
                 </div>
 
-                <form id="sched-new-form" onsubmit="saveNewSchedule(event)" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (10분 단위)</label>
-                        ${buildTenMinTimeSelectorHtml('sched', '12:00')}
+                <div id="sched-new-form" class="space-y-3">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-extrabold text-sky-800">🔍 ${cityLabel} 실제 장소 검색해서 선택</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="sched-place-search" value="${prefillPlace}" placeholder="장소 검색 (예: 성산일출봉, 이치란, 우도)"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSchedulePlaces();}"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/40 focus:bg-white focus:border-cyan-400 text-xs sm:text-sm font-bold outline-none">
+                            <button type="button" onclick="searchSchedulePlaces()" class="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shrink-0 transition">
+                                🔍 검색
+                            </button>
+                        </div>
+                        <div id="sched-search-results" class="hidden max-h-44 overflow-y-auto space-y-1.5 p-2 rounded-2xl bg-gray-50 border border-gray-200"></div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
-                        <select id="sched-cat" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white">
-                            <option value="식당" ${prefillCat === '식당' ? 'selected' : ''}>🍜 식당</option>
-                            <option value="카페" ${prefillCat === '카페' ? 'selected' : ''}>☕ 카페</option>
-                            <option value="관광" ${prefillCat === '관광' ? 'selected' : ''}>📸 관광</option>
-                            <option value="쇼핑" ${prefillCat === '쇼핑' ? 'selected' : ''}>🛍️ 쇼핑</option>
-                            <option value="숙소" ${prefillCat === '숙소' ? 'selected' : ''}>🏨 숙소</option>
-                            <option value="교통" ${prefillCat === '교통' ? 'selected' : ''}>✈️ 교통</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">장소 이름</label>
-                        <input type="text" id="sched-place" required value="${prefillPlace}" placeholder="예: 협재해수욕장" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">메모 (선택)</label>
-                        <input type="text" id="sched-memo" placeholder="예약 시간, 추천 메뉴 등" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm">
-                    </div>
-                    <input type="hidden" id="sched-lat" value="${prefillLat || ''}">
-                    <input type="hidden" id="sched-lng" value="${prefillLng || ''}">
-                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">일정에 넣기</button>
-                </form>
+
+                    <form onsubmit="saveNewSchedule(event)" class="space-y-3 pt-2.5 border-t border-gray-100">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-extrabold text-gray-600">등록될 장소 이름</label>
+                                <a id="sched-gmap-preview-link" href="${initialGmapUrl}" target="_blank" rel="noopener noreferrer"
+                                   class="text-[11px] font-extrabold text-blue-600 hover:underline">
+                                    📍 구글맵에서 위치 확인 ↗
+                                </a>
+                            </div>
+                            <input type="text" id="sched-place" required value="${prefillPlace}" placeholder="검색 결과를 선택하거나 직접 입력"
+                                oninput="updateSchedGmapPreviewLink(this.value)"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (10분 단위)</label>
+                                ${buildTenMinTimeSelectorHtml('sched', '12:00')}
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
+                                <select id="sched-cat" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                                    <option value="식당" ${prefillCat === '식당' ? 'selected' : ''}>🍜 식당</option>
+                                    <option value="카페" ${prefillCat === '카페' ? 'selected' : ''}>☕ 카페</option>
+                                    <option value="관광" ${prefillCat === '관광' ? 'selected' : ''}>📸 관광</option>
+                                    <option value="쇼핑" ${prefillCat === '쇼핑' ? 'selected' : ''}>🛍️ 쇼핑</option>
+                                    <option value="숙소" ${prefillCat === '숙소' ? 'selected' : ''}>🏨 숙소</option>
+                                    <option value="교통" ${prefillCat === '교통' ? 'selected' : ''}>✈️ 교통</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-600 mb-1">메모 (선택)</label>
+                            <input type="text" id="sched-memo" placeholder="예약 시간, 추천 메뉴, 주소 등" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-cyan-400">
+                        </div>
+                        <input type="hidden" id="sched-lat" value="${prefillLat || ''}">
+                        <input type="hidden" id="sched-lng" value="${prefillLng || ''}">
+                        <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">일정에 넣기</button>
+                    </form>
+                </div>
 
                 <form id="sched-import-form" onsubmit="importSelectedSchedules(event)" class="hidden space-y-3">
                     <p class="text-xs text-gray-500">체크한 일정을 <b>Day ${state.currentDay}</b>에 한 번에 쏙 복사해 와요!</p>
@@ -2707,6 +2738,117 @@
                     ${otherDays.length > 0 ? `<button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">선택한 일정 Day ${state.currentDay}에 가져오기 ✨</button>` : ''}
                 </form>
             `);
+        };
+
+        window.updateSchedGmapPreviewLink = function(placeVal) {
+            const trip = getCurrentTrip();
+            const city = trip ? (trip.city || '') : '';
+            const linkEl = document.getElementById('sched-gmap-preview-link');
+            if (linkEl) {
+                const q = `${city} ${placeVal || ''}`.trim();
+                linkEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+            }
+        };
+
+        window.searchSchedulePlaces = async function() {
+            const trip = getCurrentTrip();
+            const keyword = document.getElementById('sched-place-search').value.trim();
+            const box = document.getElementById('sched-search-results');
+            if (!keyword) {
+                showToast("검색할 장소 이름을 입력해 주세요!");
+                return;
+            }
+
+            box.classList.remove('hidden');
+            box.innerHTML = `<div class="py-3 text-center text-xs text-cyan-600 font-bold">🔍 '${keyword}' 실제 장소를 찾고 있어요...</div>`;
+
+            const cleanCity = (trip && trip.city ? trip.city : '').replace(/[·•]/g, ' ').replace(/\s+/g, ' ').trim();
+            const localSpots = getCityMatchedSpots(trip ? trip.city : '');
+            const kwLower = keyword.toLowerCase();
+
+            const results = [];
+            localSpots.forEach(s => {
+                if (s.name.toLowerCase().includes(kwLower) || (s.desc && s.desc.toLowerCase().includes(kwLower))) {
+                    results.push({
+                        name: s.name,
+                        address: s.desc || cleanCity,
+                        lat: s.lat,
+                        lng: s.lng,
+                        cat: s.cat === 'food' ? '식당' : s.cat === 'cafe' ? '카페' : s.cat === 'shop' ? '쇼핑' : '관광'
+                    });
+                }
+            });
+
+            try {
+                const q = `${cleanCity} ${keyword}`.trim();
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=ko&q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        const exactName = item.display_name.split(',')[0].trim();
+                        const subAddr = item.display_name.split(',').slice(1, 4).join(', ').trim();
+                        if (!results.some(r => r.name === exactName)) {
+                            results.push({
+                                name: exactName,
+                                address: subAddr || cleanCity,
+                                lat: parseFloat(item.lat),
+                                lng: parseFloat(item.lon),
+                                cat: ''
+                            });
+                        }
+                    });
+                }
+            } catch (err) { /* ignore */ }
+
+            window._schedSearchCandidates = results;
+
+            if (results.length === 0) {
+                const gmapFallbackUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanCity + ' ' + keyword)}`;
+                box.innerHTML = `
+                    <div class="py-3 px-2 text-center space-y-2">
+                        <p class="text-xs text-gray-500">자동 목록에 바로 안 뜨는 최신 장소네요! 구글맵에서 정확한 상호명을 확인해 보세요.</p>
+                        <a href="${gmapFallbackUrl}" target="_blank" rel="noopener noreferrer" class="inline-block px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-xl">
+                            📍 구글맵에서 '${keyword}' 검색하기 ↗
+                        </a>
+                    </div>
+                `;
+                document.getElementById('sched-place').value = keyword;
+                updateSchedGmapPreviewLink(keyword);
+                return;
+            }
+
+            box.innerHTML = results.map((r, idx) => {
+                const gUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanCity + ' ' + r.name)}`;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 bg-white hover:bg-cyan-50 rounded-xl border border-gray-100 transition">
+                        <button type="button" onclick="selectSchedSearchCandidate(${idx})" class="text-left flex-1 min-w-0">
+                            <div class="font-bold text-xs sm:text-sm text-gray-900 truncate">📍 ${r.name}</div>
+                            <div class="text-[11px] text-gray-400 truncate">${r.address}</div>
+                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-lg">구글맵 ↗</a>
+                            <button type="button" onclick="selectSchedSearchCandidate(${idx})" class="px-2.5 py-1 bg-triple-mint text-white text-[11px] font-bold rounded-lg">선택</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.selectSchedSearchCandidate = function(idx) {
+            const item = window._schedSearchCandidates[idx];
+            if (!item) return;
+            document.getElementById('sched-place').value = item.name;
+            if (item.cat) {
+                document.getElementById('sched-cat').value = item.cat;
+            }
+            if (!document.getElementById('sched-memo').value.trim() && item.address) {
+                document.getElementById('sched-memo').value = item.address;
+            }
+            document.getElementById('sched-lat').value = item.lat || '';
+            document.getElementById('sched-lng').value = item.lng || '';
+            updateSchedGmapPreviewLink(item.name);
+            document.getElementById('sched-search-results').classList.add('hidden');
+            showToast(`'${item.name}' 장소가 선택되었어요! 📍`);
         };
 
         window.switchSchedModalTab = function(tab) {
