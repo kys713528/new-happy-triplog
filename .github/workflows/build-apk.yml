@@ -1,114 +1,115 @@
 name: Build Android APK
 
 on:
-workflow_dispatch:
-push:
-branches:
-- main
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
 
 jobs:
-build:
-runs-on: ubuntu-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Set up Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '20'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-  - name: Set up Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: 'temurin'
-      java-version: '17'
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-  - name: Generate Cute App Icon & Web Manifest
-    run: |
-      python3 - << 'EOF'
-      import json
-      from PIL import Image, ImageDraw
+      - name: Generate Cute App Icon & Web Manifest
+        run: |
+          pip install pillow || true
+          python3 - << 'EOF'
+          import json
+          from PIL import Image, ImageDraw
 
-      size = 512
-      img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-      draw = ImageDraw.Draw(img)
+          size = 512
+          img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(img)
 
-      # 민트-하늘 그라데이션 둥근 배경
-      for y in range(size):
-          r = int(41 + (21 - 41) * (y / size))
-          g = int(211 + (165 - 211) * (y / size))
-          b = int(195 + (245 - 195) * (y / size))
-          draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+          for y in range(size):
+              r = int(41 + (21 - 41) * (y / size))
+              g = int(211 + (165 - 211) * (y / size))
+              b = int(195 + (245 - 195) * (y / size))
+              draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
 
-      mask = Image.new("L", (size, size), 0)
-      ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (size, size)], radius=120, fill=255)
-      img.putalpha(mask)
+          mask = Image.new("L", (size, size), 0)
+          ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (size, size)], radius=120, fill=255)
+          img.putalpha(mask)
 
-      # 귀여운 구름 데코
-      draw.ellipse([(70, 320), (170, 400)], fill=(255, 255, 255, 220))
-      draw.ellipse([(120, 300), (230, 400)], fill=(255, 255, 255, 220))
-      draw.ellipse([(180, 325), (270, 400)], fill=(255, 255, 255, 220))
+          draw.ellipse([(70, 320), (170, 400)], fill=(255, 255, 255, 220))
+          draw.ellipse([(120, 300), (230, 400)], fill=(255, 255, 255, 220))
+          draw.ellipse([(180, 325), (270, 400)], fill=(255, 255, 255, 220))
 
-      # 노란 포인트 원 & 종이비행기 아이콘
-      draw.ellipse([(310, 95), (415, 200)], fill=(254, 240, 138, 240))
-      draw.polygon([(130, 255), (395, 145), (295, 365), (245, 285)], fill=(255, 255, 255, 255))
-      draw.polygon([(245, 285), (395, 145), (275, 305)], fill=(224, 242, 254, 255))
+          draw.ellipse([(310, 95), (415, 200)], fill=(254, 240, 138, 240))
+          draw.polygon([(130, 255), (395, 145), (295, 365), (245, 285)], fill=(255, 255, 255, 255))
+          draw.polygon([(245, 285), (395, 145), (275, 305)], fill=(224, 242, 254, 255))
 
-      img.save("icon-512.png")
+          img.save("icon-512.png")
 
-      manifest = {
-          "name": "HAPPY TRIPLOG",
-          "short_name": "TRIPLOG",
-          "description": "함께 만드는 설레는 여행 일정 & 가계부 앱",
-          "start_url": "/new-happy-triplog/",
-          "scope": "/new-happy-triplog/",
-          "display": "standalone",
-          "background_color": "#f4f7fb",
-          "theme_color": "#15b8c7",
-          "icons": [
-              {
-                  "src": "icon-512.png",
-                  "sizes": "512x512",
-                  "type": "image/png",
-                  "purpose": "any maskable"
-              }
-          ]
-      }
-      with open("manifest.webmanifest", "w", encoding="utf-8") as f:
-          json.dump(manifest, f, ensure_ascii=False, indent=2)
-      EOF
+          manifest = {
+              "name": "HAPPY TRIPLOG",
+              "short_name": "TRIPLOG",
+              "description": "함께 만드는 설레는 여행 일정 & 가계부 앱",
+              "start_url": "/new-happy-triplog/",
+              "scope": "/new-happy-triplog/",
+              "display": "standalone",
+              "background_color": "#f4f7fb",
+              "theme_color": "#15b8c7",
+              "icons": [
+                  {
+                      "src": "icon-512.png",
+                      "sizes": "512x512",
+                      "type": "image/png",
+                      "purpose": "any maskable"
+                  }
+              ]
+          }
+          with open("manifest.webmanifest", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          EOF
 
-  - name: Commit Icon & Manifest to Repository
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "github-actions[bot]@users.noreply.github.com"
-      git add icon-512.png manifest.webmanifest
-      git diff --staged --quiet || git commit -m "Add custom HAPPY TRIPLOG app icon and manifest"
-      git push || true
+      - name: Commit Icon & Manifest to Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add icon-512.png manifest.webmanifest
+          git diff --staged --quiet || git commit -m "Add custom HAPPY TRIPLOG app icon and manifest"
+          git push || true
 
-  - name: Install Bubblewrap CLI
-    run: npm install -g @bubblewrap/cli
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
 
-  - name: Initialize & Build Android APK
-    run: |
-      bubblewrap init --manifest ./manifest.webmanifest \
-        --packageName com.happytriplog.kys713528 \
-        --name "HAPPY TRIPLOG" \
-        --launcherName "TRIPLOG" \
-        --startUrl /new-happy-triplog/ \
-        --themeColor "#15b8c7" \
-        --backgroundColor "#f4f7fb" \
-        --iconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
-        --maskableIconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
-        --signingKeyAlias android \
-        --signingKeyPassword android123 \
-        --keyPassword android123 \
-        --yes
-      bubblewrap build --skipPwaValidation
+      - name: Initialize & Build Android APK
+        run: |
+          bubblewrap init --manifest ./manifest.webmanifest \
+            --packageName com.happytriplog.kys713528 \
+            --name "HAPPY TRIPLOG" \
+            --launcherName "TRIPLOG" \
+            --startUrl /new-happy-triplog/ \
+            --themeColor "#15b8c7" \
+            --backgroundColor "#f4f7fb" \
+            --iconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
+            --maskableIconUrl https://kys713528.github.io/new-happy-triplog/icon-512.png \
+            --signingKeyAlias android \
+            --signingKeyPassword android123 \
+            --keyPassword android123 \
+            --yes
+          bubblewrap build --skipPwaValidation
 
-  - name: Upload APK Artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: happy-triplog-apk
-      path: "**/*.apk"
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: happy-triplog-apk
+          path: "**/*.apk"
