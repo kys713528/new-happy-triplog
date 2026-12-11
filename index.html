@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta name="theme-color" content="#15b8c7">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="HAPPY TRIPLOG">
@@ -357,13 +360,13 @@
                 </section>
 
                 <section class="bg-white rounded-3xl p-5 shadow-xs border border-gray-100">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="min-w-0">
                             <h2 class="text-base sm:text-lg font-black text-gray-900">💡 우리의 가고 싶은 곳 후보</h2>
                             <p class="text-xs text-gray-400 mt-0.5">마음에 드는 곳에 하트를 누르고 일정표로 바로 보내세요</p>
                         </div>
-                        <button onclick="openAddWishlistModal()" class="px-3.5 py-2 bg-gray-900 hover:bg-gray-800 text-white font-black text-xs rounded-xl transition">
-                            + 직접 후보 추가
+                        <button onclick="openAddWishlistModal()" class="px-3.5 py-2 bg-gray-900 hover:bg-gray-800 text-white font-black text-xs rounded-xl transition shrink-0 whitespace-nowrap">
+                            + 추가
                         </button>
                     </div>
                     <div id="wishlist-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -3004,7 +3007,7 @@
             await persistUserTrips();
             closeModal();
             renderWishlist(trip);
-            showToast(`'${place}'이(를) 후보지에 등록되었어요!`);
+            showToast(`'${place}'이(가) 후보지에 등록되었어요!`);
         };
 
         window.toggleWishlistVote = async function(idx) {
