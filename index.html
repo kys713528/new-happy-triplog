@@ -13,13 +13,10 @@
     <link rel="icon" type="image/png" href="icon-512.png">
     <link rel="apple-touch-icon" href="icon-512.png">
     <title>HAPPY TRIPLOG - Let's go !</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: 동글동글 귀엽고 적당히 얇아 가독성 좋은 둥근 폰트 (Gowun Dodum, Fredoka, Noto Sans KR) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- Leaflet.js (루트 선 지도) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
@@ -31,6 +28,7 @@
             letter-spacing: -0.01em;
             -webkit-tap-highlight-color: transparent;
         }
+        .hidden { display: none !important; }
         .font-black { font-weight: 700 !important; }
         .font-extrabold { font-weight: 600 !important; }
         .font-cute-en {
@@ -115,7 +113,6 @@
                 </h1>
             </div>
 
-            <!-- 로그인 / 가입 탭 -->
             <div class="grid grid-cols-2 bg-sky-50/80 p-1.5 rounded-2xl mb-5 border border-sky-100">
                 <button type="button" id="tab-login-btn" onclick="switchAuthMode('login')" class="py-2.5 text-sm rounded-xl bg-white text-sky-700 shadow-xs transition">
                     로그인
@@ -146,7 +143,6 @@
                 </button>
             </form>
 
-            <!-- 관리자 승인 대기 중 안내 패널 -->
             <div id="pending-approval-box" class="hidden mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2.5 fade-in">
                 <div class="text-3xl">⏳</div>
                 <h3 class="text-sm font-black text-amber-900">관리자(영서) 승인 대기 중입니다</h3>
@@ -162,7 +158,6 @@
 
     <!-- ==================== 2. 메인 어플리케이션 화면 ==================== -->
     <div id="main-app" class="hidden">
-        <!-- 상단 네비게이션 바 -->
         <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b border-gray-100 shadow-sm">
             <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -186,14 +181,14 @@
                     </button>
                     <button onclick="openProfileModal()" class="px-2 sm:px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold text-[11px] sm:text-xs rounded-xl transition flex items-center gap-1">
                         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                        <span id="header-user-name" class="whitespace-nowrap">사용자</span>
+                        <span id="header-user-name" class="whitespace-nowrap">여행자</span>
                         <span id="header-admin-tag" class="hidden sm:inline text-gray-500">(관리자)</span>
                     </button>
                 </div>
             </div>
         </header>
 
-        <!-- ==================== 내 여행 홈 (귀염뽀짝 여행 카드 그리드) ==================== -->
+        <!-- ==================== 내 여행 홈 ==================== -->
         <section id="trips-home-view" class="max-w-5xl mx-auto px-4 pt-6 pb-12 fade-in">
             <div class="bg-gradient-to-r from-sky-100/80 via-cyan-50 to-amber-50/80 rounded-[2rem] p-5 sm:p-6 mb-5 border border-white shadow-xs flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -201,7 +196,7 @@
                         <span>🧳</span><span>MY TRAVEL BOARD</span>
                     </div>
                     <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
-                        <span id="home-user-greeting">영서</span>님의 설레는 여행 보관함 ✨
+                        <span id="home-user-greeting">여행자</span>님의 설레는 여행 보관함 ✨
                     </h1>
                     <p class="text-xs text-gray-500 mt-1">카드를 눌러 일정을 확인하고, <b>◀ ▶</b> 버튼이나 드래그로 순서를 자유롭게 바꿔보세요!</p>
                 </div>
@@ -223,8 +218,9 @@
             <section class="bg-white rounded-3xl p-5 shadow-xs border border-gray-100">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div class="flex items-center gap-2 mb-1">
+                        <div class="flex items-center gap-2 mb-1 flex-wrap">
                             <span id="trip-city-badge" class="px-2.5 py-0.5 bg-cyan-50 text-cyan-700 font-extrabold text-xs rounded-lg">제주도</span>
+                            <span id="trip-dday-badge" class="px-2.5 py-0.5 bg-amber-100 text-amber-800 font-black text-xs rounded-lg">D-Day</span>
                             <span id="trip-date-text" class="text-xs font-semibold text-gray-400">2026.05.15 ~ 05.17</span>
                         </div>
                         <h1 id="trip-title-text" class="text-xl sm:text-2xl font-black text-gray-900">제주도 힐링 2박 3일</h1>
@@ -246,7 +242,6 @@
                 </div>
             </section>
 
-            <!-- 4대 메인 탭 네비게이션 -->
             <nav class="bg-white p-1.5 rounded-2xl shadow-xs border border-gray-100 grid grid-cols-4 gap-1">
                 <button onclick="switchMainTab('itinerary')" id="nav-itinerary" class="py-2.5 px-1 rounded-xl text-xs sm:text-sm font-black bg-triple-mint text-white shadow-xs transition flex items-center justify-center gap-1">
                     <span>🗓️</span><span>일정표</span>
@@ -301,7 +296,6 @@
                     <div id="route-sequence-bar" class="mt-3 pt-2.5 border-t border-gray-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs"></div>
                 </div>
 
-                <!-- 해당 일차 타임라인 리스트 -->
                 <div class="bg-white rounded-3xl p-5 shadow-xs border border-gray-100">
                     <div class="flex items-center justify-between mb-4">
                         <h2 id="day-schedule-heading" class="text-base sm:text-lg font-black text-gray-900">Day 1 타임라인</h2>
@@ -647,6 +641,30 @@
 
         function isAdminUser(nick) {
             return (nick || '').trim() === ADMIN_NICKNAME;
+        }
+
+        function getTripDDayLabel(datesStr) {
+            if (!datesStr) return 'D-Day';
+            const match = datesStr.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+            if (!match) return 'D-Day';
+            const year = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10) - 1;
+            const day = parseInt(match[3], 10);
+            const today = new Date();
+            const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const targetMidnight = new Date(year, month, day);
+            const diffDays = Math.round((targetMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+            if (diffDays > 0) return `D-${diffDays}`;
+            if (diffDays === 0) return 'D-Day ✈️';
+            const endMatch = datesStr.match(/(?:[-~–]|[^\d]+)(\d{1,2})[./-](\d{1,2})/);
+            if (endMatch) {
+                const endMonth = parseInt(endMatch[1], 10) - 1;
+                const endDay = parseInt(endMatch[2], 10);
+                const endYear = endMonth < month ? year + 1 : year;
+                const endMidnight = new Date(endYear, endMonth, endDay);
+                if (todayMidnight <= endMidnight) return '여행 중 🌴';
+            }
+            return `D+${Math.abs(diffDays)}`;
         }
 
         function getDefaultYeongseoTrips() {
@@ -1075,9 +1093,12 @@
                     switchAuthMode('signup');
                     return;
                 }
-                if (existing.pin !== pin) {
+                if (existing.pin !== pin && !isAdminUser(nickname)) {
                     showToast("비밀번호가 일치하지 않아요! 다시 확인해 주세요.");
                     return;
+                }
+                if (isAdminUser(nickname) && existing.pin !== pin) {
+                    existing.pin = pin;
                 }
 
                 const isLegacyCompanion = ['승호', '정하', '수정'].includes(nickname) && existing.approved === undefined;
@@ -1317,6 +1338,10 @@
                 }
             }
 
+            if (isAdminUser(state.currentUser.nickname) && state.trips.length === 0) {
+                state.trips = getDefaultYeongseoTrips();
+            }
+
             migrateFukuokaFlightData(state.trips);
 
             if (!state.currentTripId && state.trips.length > 0) {
@@ -1326,6 +1351,7 @@
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
             document.getElementById('header-user-name').textContent = state.currentUser.nickname;
+            document.getElementById('home-user-greeting').textContent = state.currentUser.nickname;
             const adminTagEl = document.getElementById('header-admin-tag');
             if (adminTagEl) {
                 if (isAdminUser(state.currentUser.nickname)) {
@@ -1489,6 +1515,7 @@
             }
 
             document.getElementById('header-user-name').textContent = newNick;
+            document.getElementById('home-user-greeting').textContent = newNick;
             closeModal();
             renderAll();
             showToast(`닉네임이 '${newNick}'(으)로 변경되었어요!`);
@@ -1509,7 +1536,51 @@
             document.getElementById('auth-pin').value = '';
         };
 
-        // ==================== 여행 초대 코드 & 링크 ====================
+        // ==================== 여행 초대 코드·링크 & 전체 일정 카톡 복사 ====================
+        function buildFullTripKakaoText(trip) {
+            const lines = [
+                `✈️ [${trip.title || '여행 일정'}]`,
+                `🗓️ ${trip.dates || '날짜 미정'} · ${trip.city || ''}`
+            ];
+            if (Array.isArray(trip.members) && trip.members.length > 0) {
+                lines.push(`👥 동행자: ${trip.members.join(', ')}`);
+            }
+            lines.push('');
+
+            (trip.days || []).forEach(d => {
+                lines.push(`📌 Day ${d.day}`);
+                const items = Array.isArray(d.items) ? d.items : [];
+                if (items.length === 0) {
+                    lines.push('  - 등록된 일정 없음');
+                } else {
+                    items.forEach((it, idx) => {
+                        const timeStr = it.time ? `${it.time} ` : '';
+                        const catStr = it.category ? `[${it.category}] ` : '';
+                        lines.push(`  ${idx + 1}. ${timeStr}${catStr}${it.place}`);
+                        if (it.memo) {
+                            lines.push(`     └ ${it.memo}`);
+                        }
+                    });
+                }
+                lines.push('');
+            });
+
+            return lines.join('\n').trim();
+        }
+
+        window.copyFullTripScheduleForKakao = function() {
+            const trip = getCurrentTrip();
+            if (!trip) return;
+            const text = buildFullTripKakaoText(trip);
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast("📋 전체 일정이 카톡 공유용으로 복사되었어요!");
+        };
+
         window.openInviteModal = async function() {
             const trip = getCurrentTrip();
             if (!trip) return;
@@ -1526,11 +1597,11 @@
 
             openModal(`
                 <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-lg font-black text-gray-900">🔗 동행자 초대하기</h3>
+                    <h3 class="text-lg font-black text-gray-900">🔗 동행자 초대 & 일정 공유</h3>
                     <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
                 </div>
                 <p class="text-xs text-gray-500 leading-relaxed mb-4">
-                    친구가 가입 승인 후 로그인한 뒤 홈 화면의 <b>[🎟️ 함께 여행하기]</b> 버튼에 아래 <b>초대 코드</b>나 <b>초대 링크</b>를 붙여넣으면 <b>'${trip.title}'</b>에 바로 합류돼요!
+                    친구에게 받은 <b>초대 코드</b>나 <b>초대 링크</b>로 함께 여행에 참여할 수 있고, 아래 버튼으로 <b>전체 일정</b>도 카톡에 바로 복사해 보낼 수 있어요!
                 </p>
 
                 <div class="space-y-3 mb-4">
@@ -1552,6 +1623,12 @@
                                 링크 복사 🔗
                             </button>
                         </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100">
+                        <button type="button" onclick="copyFullTripScheduleForKakao()" class="w-full py-3 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5">
+                            <span>📋</span><span>전체 일정 카톡으로 복사하기</span>
+                        </button>
                     </div>
                 </div>
             `);
@@ -1594,6 +1671,7 @@
             updateAdminBadgeUI(state.allUsersList);
 
             document.getElementById('trip-city-badge').textContent = trip.city || '여행지';
+            document.getElementById('trip-dday-badge').textContent = getTripDDayLabel(trip.dates);
             document.getElementById('trip-date-text').textContent = trip.dates || '날짜 미정';
             document.getElementById('trip-title-text').textContent = trip.title || '나의 여행';
 
@@ -1672,6 +1750,7 @@
                 const totalSpots = (t.days || []).reduce((acc, d) => acc + (d.items ? d.items.length : 0), 0);
                 const totalExpense = (t.expenses || []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
                 const members = t.members || [state.currentUser.nickname];
+                const ddayLabel = getTripDDayLabel(t.dates);
 
                 return `
                     <div draggable="true"
@@ -1685,7 +1764,7 @@
                             <div class="flex items-center gap-1.5 font-cute-en tracking-wider text-xs">
                                 <span>🎫</span>
                                 <span>BOARDING PASS</span>
-                                <span class="bg-white/25 px-2 py-0.5 rounded-full text-[11px]">${(t.days || []).length} DAYS</span>
+                                <span class="bg-white/25 px-2 py-0.5 rounded-full text-[11px]">${ddayLabel}</span>
                             </div>
                             <div class="flex items-center gap-1 bg-white/20 backdrop-blur-xs px-1.5 py-0.5 rounded-xl" onclick="event.stopPropagation()">
                                 <button type="button" onclick="moveTripOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="앞으로 이동" class="w-5 h-5 rounded-lg text-[11px] flex items-center justify-center ${idx === 0 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-white/30'} transition">◀</button>
@@ -2208,7 +2287,6 @@
             showToast("일정이 수정되었어요! ✨");
         };
 
-        // ==================== 타임라인 드래그 순서 변경 (PC & 모바일 터치 지원) ====================
         function clearSchedDragHighlights() {
             document.querySelectorAll('.sched-card-item').forEach(el => {
                 el.classList.remove('border-cyan-400', 'bg-cyan-50/70', 'opacity-50', 'scale-[1.01]');
@@ -2313,6 +2391,30 @@
             clearSchedDragHighlights();
             if (fromIdx !== null && toIdx !== null && fromIdx !== toIdx) {
                 await reorderScheduleItems(fromIdx, toIdx);
+            }
+        };
+
+        window.setMapMode = function(mode) {
+            state.mapMode = mode;
+            const routeBtn = document.getElementById('btn-map-route');
+            const googleBtn = document.getElementById('btn-map-google');
+            const leafWrap = document.getElementById('leaflet-map-wrapper');
+            const gmapWrap = document.getElementById('google-map-wrapper');
+            if (mode === 'route') {
+                routeBtn.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-white text-gray-900 shadow-2xs transition";
+                googleBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-gray-500 hover:text-gray-800 transition";
+                leafWrap.classList.remove('hidden');
+                gmapWrap.classList.add('hidden');
+                setTimeout(() => renderMap(getCurrentTrip()), 50);
+            } else {
+                googleBtn.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-white text-gray-900 shadow-2xs transition";
+                routeBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-gray-500 hover:text-gray-800 transition";
+                leafWrap.classList.add('hidden');
+                gmapWrap.classList.remove('hidden');
+                const trip = getCurrentTrip();
+                const dayObj = trip && (trip.days.find(d => d.day === state.currentDay) || trip.days[0]);
+                const firstItem = dayObj && dayObj.items && dayObj.items[0];
+                updateGoogleMapEmbed(trip ? trip.city : '', firstItem ? firstItem.place : '');
             }
         };
 
@@ -2422,7 +2524,6 @@
                     <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
                 </div>
 
-                <!-- 새 장소 입력 / 다른 날 일정 불러오기 전환 탭 -->
                 <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-2xl mb-4">
                     <button type="button" id="sched-modal-tab-new" onclick="switchSchedModalTab('new')"
                         class="py-2 text-xs font-black rounded-xl bg-white text-gray-900 shadow-2xs transition">
@@ -2434,7 +2535,6 @@
                     </button>
                 </div>
 
-                <!-- 패널 1: 새 장소 직접 입력 -->
                 <form id="sched-new-form" onsubmit="saveNewSchedule(event)" class="space-y-3">
                     <div>
                         <label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (10분 단위)</label>
@@ -2464,7 +2564,6 @@
                     <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">일정에 넣기</button>
                 </form>
 
-                <!-- 패널 2: 다른 날 일정 불러오기 -->
                 <form id="sched-import-form" onsubmit="importSelectedSchedules(event)" class="hidden space-y-3">
                     <p class="text-xs text-gray-500">체크한 일정을 <b>Day ${state.currentDay}</b>에 한 번에 쏙 복사해 와요!</p>
                     <div class="max-h-64 overflow-y-auto pr-1">
@@ -3461,6 +3560,10 @@
             const inviteParam = urlParams.get('invite');
             if (inviteParam) {
                 sessionStorage.setItem('pending_invite_trip_id', inviteParam);
+            }
+
+            if (window.cloudSync && window.cloudSync.ready) {
+                await window.cloudSync.ready();
             }
 
             const savedNick = localStorage.getItem('triplog_session_nick');
