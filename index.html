@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
+        /* 기본 폰트 및 모바일 터치 하이라이트 설정 */
         body {
             font-family: 'Gowun Dodum', 'Fredoka', 'Noto Sans KR', sans-serif;
             background-color: #f4f7fb;
@@ -28,6 +29,7 @@
             letter-spacing: -0.01em;
             -webkit-tap-highlight-color: transparent;
         }
+        /* 유틸리티 클래스가 flex/min-h-screen 등과 충돌하지 않도록 강제 숨김 처리 */
         .hidden { display: none !important; }
         .font-black { font-weight: 700 !important; }
         .font-extrabold { font-weight: 600 !important; }
@@ -88,7 +90,7 @@
 </head>
 <body class="min-h-screen pb-16">
 
-    <!-- ==================== 1. 귀염뽀짝 첫 화면 (로그인 / 새 계정 가입) ==================== -->
+    <!-- ==================== 1. 로그인 / 새 계정 가입 화면 ==================== -->
     <div id="auth-screen" class="min-h-screen relative overflow-hidden flex items-center justify-center p-4 bg-gradient-to-br from-sky-200 via-cyan-100 to-amber-100">
         <div class="pointer-events-none select-none absolute inset-0 overflow-hidden">
             <div class="absolute -top-16 -left-16 w-64 h-64 rounded-full bg-white/50 blur-2xl"></div>
@@ -125,12 +127,12 @@
             <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm text-gray-700 mb-1.5">닉네임</label>
-                    <input type="text" id="auth-nickname" required maxlength="15"
+                    <input type="text" id="auth-nickname" required maxlength="15" autocomplete="username"
                         class="w-full px-4 py-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 focus:bg-white focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 outline-none text-base transition">
                 </div>
                 <div>
                     <label class="block text-sm text-gray-700 mb-1.5">비밀번호 (숫자 4자리 이상)</label>
-                    <input type="password" id="auth-pin" required minlength="4" maxlength="20" inputmode="numeric" placeholder="••••"
+                    <input type="password" id="auth-pin" required minlength="4" maxlength="20" inputmode="numeric" autocomplete="current-password" placeholder="••••"
                         class="w-full px-4 py-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 focus:bg-white focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 outline-none text-base tracking-widest transition">
                 </div>
 
@@ -643,6 +645,7 @@
             return (nick || '').trim() === ADMIN_NICKNAME;
         }
 
+        // 여행 시작일 및 기간 문자열에서 D-Day 배지 텍스트 계산
         function getTripDDayLabel(datesStr) {
             if (!datesStr) return 'D-Day';
             const match = datesStr.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
@@ -665,6 +668,34 @@
                 if (todayMidnight <= endMidnight) return '여행 중 🌴';
             }
             return `D+${Math.abs(diffDays)}`;
+        }
+
+        // 여행 동행자 목록에 현재 로그인한 사용자와 참여자 이름을 누락 없이 보장
+        function ensureTripMembers(trip) {
+            if (!trip) return ['여행자'];
+            if (!Array.isArray(trip.members)) trip.members = [];
+            const activeNick = state.currentUser && state.currentUser.nickname ? state.currentUser.nickname.trim() : '';
+            if (activeNick && !trip.members.includes(activeNick)) {
+                trip.members.unshift(activeNick);
+            }
+            if (Array.isArray(trip.expenses)) {
+                trip.expenses.forEach(ex => {
+                    if (ex.payer && !trip.members.includes(ex.payer)) {
+                        trip.members.push(ex.payer);
+                    }
+                    if (Array.isArray(ex.participants)) {
+                        ex.participants.forEach(p => {
+                            if (p && !trip.members.includes(p)) {
+                                trip.members.push(p);
+                            }
+                        });
+                    }
+                });
+            }
+            if (trip.members.length === 0) {
+                trip.members.push(activeNick || '여행자');
+            }
+            return trip.members;
         }
 
         function getDefaultYeongseoTrips() {
@@ -1324,6 +1355,12 @@
             state.trips = Array.isArray(userObj.trips) ? userObj.trips : [];
             localStorage.setItem('triplog_session_nick', userObj.nickname);
 
+            // 로그인 화면을 먼저 닫고 실제 로그인 사용자 닉네임으로 UI를 즉시 동기화해 잔상 방지
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('header-user-name').textContent = state.currentUser.nickname;
+            document.getElementById('home-user-greeting').textContent = state.currentUser.nickname;
+
             if (window.cloudSync && window.cloudSync.enabled()) {
                 await window.cloudSync.ready();
                 const latestUser = await window.cloudSync.loadUser(userObj.nickname);
@@ -1343,15 +1380,12 @@
             }
 
             migrateFukuokaFlightData(state.trips);
+            state.trips.forEach(t => ensureTripMembers(t));
 
             if (!state.currentTripId && state.trips.length > 0) {
                 state.currentTripId = state.trips[0].id;
             }
 
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('main-app').classList.remove('hidden');
-            document.getElementById('header-user-name').textContent = state.currentUser.nickname;
-            document.getElementById('home-user-greeting').textContent = state.currentUser.nickname;
             const adminTagEl = document.getElementById('header-admin-tag');
             if (adminTagEl) {
                 if (isAdminUser(state.currentUser.nickname)) {
@@ -1392,6 +1426,7 @@
             if (!window.cloudSync || !window.cloudSync.enabled()) return;
             if (state.viewMode === 'detail' && state.currentTripId) {
                 window.cloudSync.watchTrip(state.currentTripId, (remoteTrip) => {
+                    ensureTripMembers(remoteTrip);
                     const idx = state.trips.findIndex(t => t.id === remoteTrip.id);
                     if (idx !== -1) {
                         const localJson = JSON.stringify(state.trips[idx]);
@@ -1414,6 +1449,7 @@
 
         async function persistUserTrips() {
             if (!state.currentUser) return;
+            state.trips.forEach(t => ensureTripMembers(t));
             const usersDB = getUsersDB();
             const userRecord = {
                 nickname: state.currentUser.nickname,
@@ -1664,6 +1700,7 @@
             }
 
             const trip = getCurrentTrip();
+            const members = ensureTripMembers(trip);
             homeView.classList.add('hidden');
             workEl.classList.remove('hidden');
             backBtn.classList.remove('hidden');
@@ -1676,7 +1713,6 @@
             document.getElementById('trip-title-text').textContent = trip.title || '나의 여행';
 
             const membersEl = document.getElementById('trip-members-list');
-            const members = trip.members || [state.currentUser.nickname];
             membersEl.innerHTML = members.map(m => {
                 const isMe = m === state.currentUser.nickname;
                 return `
@@ -1749,7 +1785,7 @@
                 const theme = getTripCardTheme(t.city, idx);
                 const totalSpots = (t.days || []).reduce((acc, d) => acc + (d.items ? d.items.length : 0), 0);
                 const totalExpense = (t.expenses || []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-                const members = t.members || [state.currentUser.nickname];
+                const members = ensureTripMembers(t);
                 const ddayLabel = getTripDDayLabel(t.dates);
 
                 return `
@@ -3195,7 +3231,7 @@
 
         function renderBudget(trip) {
             const expenses = trip.expenses || [];
-            const members = trip.members && trip.members.length > 0 ? trip.members : [state.currentUser.nickname];
+            const members = ensureTripMembers(trip);
             const meta = getTripCurrencyMeta(trip.city);
             const rate = Number(trip.exchangeRate) || meta.defaultRate;
 
@@ -3562,11 +3598,23 @@
                 sessionStorage.setItem('pending_invite_trip_id', inviteParam);
             }
 
+            const savedNick = localStorage.getItem('triplog_session_nick');
+            if (savedNick) {
+                const usersDB = getUsersDB();
+                const cachedUser = usersDB[savedNick];
+                if (cachedUser && (cachedUser.approved || isAdminUser(savedNick) || ['승호', '정하', '수정'].includes(savedNick))) {
+                    // 이미 로그인한 기기면 로그인 폼이 떴다가 갑자기 닫히지 않도록 즉시 메인 화면 전환
+                    document.getElementById('auth-screen').classList.add('hidden');
+                    document.getElementById('main-app').classList.remove('hidden');
+                    document.getElementById('header-user-name').textContent = savedNick;
+                    document.getElementById('home-user-greeting').textContent = savedNick;
+                }
+            }
+
             if (window.cloudSync && window.cloudSync.ready) {
                 await window.cloudSync.ready();
             }
 
-            const savedNick = localStorage.getItem('triplog_session_nick');
             if (savedNick) {
                 let userObj = null;
                 if (window.cloudSync && window.cloudSync.enabled()) {
@@ -3582,7 +3630,11 @@
                     await completeLogin(userObj);
                     return;
                 }
+                // 세션 복원에 실패하면 로그인 화면을 다시 노출
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('auth-screen').classList.remove('hidden');
             }
+
             if (inviteParam) {
                 showToast("초대받은 여행이 있어요! 가입 승인 후 로그인해 주세요.");
             }
