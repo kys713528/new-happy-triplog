@@ -78,6 +78,18 @@
             align-items: center;
             justify-content: center;
         }
+        .leaflet-container {
+            background-color: #d6e4ee !important;
+        }
+        .leaflet-container img.leaflet-tile {
+            max-width: none !important;
+            max-height: none !important;
+            width: 256px !important;
+            height: 256px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0 !important;
+        }
         #splash-screen { transition: opacity 0.45s ease, visibility 0.45s ease; }
         #splash-screen.splash-hide { opacity: 0; visibility: hidden; pointer-events: none; }
     </style>
@@ -333,6 +345,7 @@
                         </div>
                         <button onclick="openAddWishlistModal()" class="px-3.5 py-2 bg-gray-900 hover:bg-gray-800 text-white font-black text-xs rounded-xl transition shrink-0 whitespace-nowrap">+ 추가</button>
                     </div>
+                    <div id="wishlist-filter-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
                     <div id="wishlist-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </section>
             </div>
@@ -598,7 +611,8 @@
             pickerCustomCoords: null,
             recGuideOpen: false,
             recCategory: 'all',
-            recExpanded: false
+            recExpanded: false,
+            wishCategory: 'all'
         };
 
         let leafletMap = null;
@@ -1074,12 +1088,21 @@
             if (!trip) return ['여행자'];
             if (!Array.isArray(trip.members)) trip.members = [];
             const activeNick = state.currentUser?.nickname?.trim() || '';
-            if (activeNick && !trip.members.includes(activeNick)) trip.members.unshift(activeNick);
+            if (!trip.creator) {
+                if (trip.members.includes(ADMIN_NICKNAME) || isAdminUser(activeNick)) {
+                    trip.creator = ADMIN_NICKNAME;
+                } else {
+                    trip.creator = activeNick || trip.members[0] || '여행자';
+                }
+            }
+            const ordered = [trip.creator];
+            if (activeNick && !ordered.includes(activeNick)) ordered.push(activeNick);
+            trip.members.forEach(m => { if (m && !ordered.includes(m)) ordered.push(m); });
             (trip.expenses || []).forEach(ex => {
-                if (ex.payer && !trip.members.includes(ex.payer)) trip.members.push(ex.payer);
-                (ex.participants || []).forEach(p => { if (p && !trip.members.includes(p)) trip.members.push(p); });
+                if (ex.payer && !ordered.includes(ex.payer)) ordered.push(ex.payer);
+                (ex.participants || []).forEach(p => { if (p && !ordered.includes(p)) ordered.push(p); });
             });
-            if (trip.members.length === 0) trip.members.push(activeNick || '여행자');
+            trip.members = ordered.length > 0 ? ordered : ['여행자'];
             return trip.members;
         }
 
@@ -1452,6 +1475,12 @@
                     const latestShared = await window.cloudSync.loadSharedTrip(state.trips[i].id);
                     if (latestShared) state.trips[i] = latestShared;
                 }
+                // 동행자에서 제외된 공유 여행은 보관함에서 자동 제거
+                state.trips = state.trips.filter(t => {
+                    if (!t || !Array.isArray(t.members) || t.members.length === 0) return true;
+                    if (t.creator === userObj.nickname) return true;
+                    return t.members.includes(userObj.nickname);
+                });
             }
 
             if (isAdminUser(userObj.nickname) && state.trips.length === 0) state.trips = getDefaultYeongseoTrips();
@@ -1499,7 +1528,17 @@
         function attachRealtimeTripWatcher() {
             if (!window.cloudSync?.enabled()) return;
             if (state.viewMode === 'detail' && state.currentTripId) {
-                window.cloudSync.watchTrip(state.currentTripId, remoteTrip => {
+                window.cloudSync.watchTrip(state.currentTripId, async remoteTrip => {
+                    const myNick = state.currentUser?.nickname;
+                    if (myNick && remoteTrip.creator !== myNick && Array.isArray(remoteTrip.members) && !remoteTrip.members.includes(myNick)) {
+                        state.trips = state.trips.filter(t => t.id !== remoteTrip.id);
+                        state.currentTripId = state.trips[0]?.id || null;
+                        state.viewMode = 'home';
+                        await persistUserTrips();
+                        attachRealtimeTripWatcher();
+                        renderAll();
+                        return showToast("동행자에서 제외되어 여행 보관함에서 정리되었어요.");
+                    }
                     ensureTripMembers(remoteTrip);
                     sanitizeTripCoordinates(remoteTrip);
                     const idx = state.trips.findIndex(t => t.id === remoteTrip.id);
@@ -1704,13 +1743,13 @@
             document.getElementById('trip-dday-badge').textContent = getTripDDayLabel(trip.dates);
             document.getElementById('trip-date-text').textContent = trip.dates || '날짜 미정';
             document.getElementById('trip-title-text').textContent = trip.title || '나의 여행';
-
-            document.getElementById('trip-members-list').innerHTML = members.map(m => {
+            document.getElementById('trip-members-list').innerHTML = members.map((m, idx) => {
                 const isMe = m === state.currentUser.nickname;
+                const isCreator = m === (trip.creator || members[0]);
                 return `
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 ${isMe ? 'bg-cyan-50 text-cyan-800 border border-cyan-200' : 'bg-gray-100 text-gray-700'} font-extrabold text-xs rounded-full">
-                        <span>👤</span><span>${m}</span>
-                        ${!isMe ? `<button type="button" onclick="removeMemberFromTrip('${m.replace(/'/g, "\\'")}')" title="동행자 삭제" class="ml-0.5 text-gray-400 hover:text-rose-500 font-bold leading-none">×</button>` : ''}
+                        <span>${isCreator ? '👑' : '👤'}</span><span>${m}</span>
+                        ${!isMe && !isCreator ? `<button type="button" onclick="removeMemberFromTrip('${m.replace(/'/g, "\\'")}')" title="동행자 삭제" class="ml-0.5 text-gray-400 hover:text-rose-500 font-bold leading-none">×</button>` : ''}
                     </span>`;
             }).join('');
 
@@ -1831,7 +1870,7 @@
             state.selectedPlaceForMap = '';
             state.recCategory = 'all';
             state.recExpanded = false;
-
+            state.wishCategory = 'all';
             if (window.cloudSync?.enabled()) {
                 const latest = await window.cloudSync.loadSharedTrip(tripId);
                 if (latest) {
@@ -1984,6 +2023,7 @@
             const newTrip = {
                 id: 'trip_' + Date.now(),
                 title,
+                creator: state.currentUser.nickname,
                 originCode: origin.code,
                 originEn: origin.enName,
                 city,
@@ -2073,38 +2113,40 @@
             showToast("여행 폴더가 삭제되었습니다.");
         };
 
-        window.openAddMemberModal = function() {
+        window.removeMemberFromTrip = function(name) {
+            const trip = getCurrentTrip();
+            if (!trip) return;
             openModal(`
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-lg font-black text-gray-900">동행자 직접 추가</h3>
-                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
+                <h3 class="text-lg font-black text-gray-900 mb-2">동행자 제외 확인</h3>
+                <p class="text-xs text-gray-500 leading-relaxed mb-5"><b>'${name}'</b>님을 이 여행의 동행자 목록에서 제외할까요?</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="closeModal()" class="py-2.5 bg-gray-100 text-gray-700 font-bold text-xs rounded-xl">취소</button>
+                    <button type="button" onclick="confirmRemoveMemberFromTrip('${name.replace(/'/g, "\\'")}')" class="py-2.5 bg-rose-500 text-white font-black text-xs rounded-xl">제외하기</button>
                 </div>
-                <form onsubmit="addMemberToTrip(event)" class="space-y-3">
-                    <input type="text" id="new-member-name" required placeholder="함께 가는 친구 이름" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
-                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-xs rounded-2xl">동행자 등록</button>
-                </form>
             `);
         };
 
-        window.addMemberToTrip = async function(e) {
-            e.preventDefault();
-            const name = document.getElementById('new-member-name').value.trim();
-            const trip = getCurrentTrip();
-            if (name && !trip.members.includes(name)) {
-                trip.members.push(name);
-                await persistUserTrips();
-                renderAll();
-            }
-            closeModal();
-        };
-
-        window.removeMemberFromTrip = async function(name) {
+        window.confirmRemoveMemberFromTrip = async function(name) {
             const trip = getCurrentTrip();
             if (!trip) return;
+            const prevMembers = [...(trip.members || [])];
             trip.members = trip.members.filter(m => m !== name);
             await persistUserTrips();
+            closeModal();
             renderAll();
-            showToast(`'${name}'님을 동행자 목록에서 뺐어요.`);
+
+            const box = document.getElementById('toast-box');
+            box.innerHTML = `<span>'${name}'님이 제외되었어요.</span> <button type="button" id="btn-undo-member-del" class="ml-2 px-2.5 py-1 bg-cyan-400 text-gray-900 font-black rounded-lg text-xs">↩️ 되돌리기</button>`;
+            box.classList.remove('hidden');
+            document.getElementById('btn-undo-member-del').onclick = async () => {
+                trip.members = prevMembers;
+                await persistUserTrips();
+                renderAll();
+                box.classList.add('hidden');
+                showToast(`✅ '${name}'님이 동행자 목록에 복구되었어요!`);
+            };
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.add('hidden'), 5000);
         };
 
         // ==================== 메인 탭 & 루트/구글맵 지도 ====================
@@ -2157,18 +2199,26 @@
 
         function renderMapAndRoute(trip) {
             if (!trip) return;
-            const items = (trip.days.find(d => d.day === state.currentDay) || trip.days[0])?.items || [];
+            const dayObj = trip.days.find(d => d.day === state.currentDay) || trip.days[0];
+            const items = dayObj?.items || [];
             document.getElementById('map-spot-count').textContent = `${items.length}개 일정`;
 
-            // 1) Leaflet 루트 동선 지도 (공식 OpenStreetMap 타일 + 검증 좌표 핀 & 점선 연결)
+            // 1) Leaflet 루트 동선 지도 (API 키·Referer 제한 없는 공식 ESRI ArcGIS 타일 + 자동 폴백 사용)
             if (typeof L !== 'undefined') {
                 const mapEl = document.getElementById('leaflet-map');
                 if (mapEl && !leafletMap) {
-                    leafletMap = L.map('leaflet-map', { zoomControl: true }).setView([33.38, 126.55], 10);
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '&copy; OpenStreetMap'
+                    leafletMap = L.map('leaflet-map', { zoomControl: true, maxZoom: 15 }).setView([33.38, 126.55], 10);
+                    const mainTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 15,
+                        maxNativeZoom: 15,
+                        attribution: '&copy; Esri &copy; OpenStreetMap contributors'
                     }).addTo(leafletMap);
+                    mainTile.on('tileerror', () => {
+                        if (!mainTile._fallbackApplied) {
+                            mainTile._fallbackApplied = true;
+                            mainTile.setUrl('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
+                        }
+                    });
                     leafletLayerGroup = L.layerGroup().addTo(leafletMap);
                 }
                 if (leafletMap && leafletLayerGroup) {
@@ -2222,9 +2272,9 @@
                             L.polyline(latlngs, { color: '#15b8c7', weight: 3.5, opacity: 0.85, dashArray: '7, 7' }).addTo(leafletLayerGroup);
                         }
                         if (latlngs.length === 1) {
-                            leafletMap.setView(latlngs[0], 14);
+                            leafletMap.setView(latlngs[0], 13);
                         } else {
-                            leafletMap.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36], maxZoom: 14 });
+                            leafletMap.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36], maxZoom: 13 });
                         }
                     } else {
                         const cKey = Object.keys(CITY_CENTERS).find(k => (trip.city || '').includes(k));
@@ -2361,11 +2411,18 @@
             const el = document.getElementById('picker-leaflet-map');
             if (!el) return;
             if (!pickerLeafletMap) {
-                pickerLeafletMap = L.map('picker-leaflet-map', { zoomControl: true }).setView([clat, clng], czoom);
-                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
+                pickerLeafletMap = L.map('picker-leaflet-map', { zoomControl: true, maxZoom: 15 }).setView([clat, clng], czoom);
+                const pickerTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 15,
+                    maxNativeZoom: 15,
+                    attribution: '&copy; Esri &copy; OpenStreetMap contributors'
                 }).addTo(pickerLeafletMap);
+                pickerTile.on('tileerror', () => {
+                    if (!pickerTile._fallbackApplied) {
+                        pickerTile._fallbackApplied = true;
+                        pickerTile.setUrl('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
+                    }
+                });
                 pickerLeafletMap.on('click', ev => {
                     const { lat, lng } = ev.latlng;
                     state.pickerCustomCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
@@ -2633,15 +2690,21 @@
             const item = trip?.days.find(d => d.day === state.currentDay)?.items[idx];
             if (!item) return;
             const placeInput = document.getElementById('edit-sched-place');
+            const prevPlace = (item.place || '').trim();
             const newPlace = placeInput.value.trim();
+            const hasExistingCoords = typeof item.lat === 'number' && typeof item.lng === 'number' && isCoordWithinCityBounds(item.lat, item.lng, trip.city);
+
             item.time = readTenMinTimeSelector('edit-sched');
             item.category = document.getElementById('edit-sched-cat').value;
             item.place = newPlace;
             item.memo = document.getElementById('edit-sched-memo').value.trim();
+
             if (placeInput.dataset.customLat && placeInput.dataset.customLng) {
                 item.lat = parseFloat(placeInput.dataset.customLat);
                 item.lng = parseFloat(placeInput.dataset.customLng);
                 item.customPinned = true;
+            } else if (prevPlace === newPlace && hasExistingCoords) {
+                // 장소 이름이 바뀌지 않았다면 기존 루트핀 좌표를 그대로 보존
             } else {
                 delete item.customPinned;
                 const found = await fetchRealPlaceCoordsAsync(newPlace, trip.city);
@@ -2742,7 +2805,11 @@
             checked.forEach((cb, seq) => {
                 const [dStr, iStr] = cb.value.split(':');
                 const srcItem = trip.days.find(d => d.day === parseInt(dStr, 10))?.items[parseInt(iStr, 10)];
-                if (srcItem && targetDayObj) targetDayObj.items.push({ ...JSON.parse(JSON.stringify(srcItem)), id: 'it_' + Date.now() + '_' + seq });
+                if (srcItem && targetDayObj) {
+                    const cloned = { ...JSON.parse(JSON.stringify(srcItem)), id: 'it_' + Date.now() + '_' + seq };
+                    if (typeof cloned.lat === 'number' && typeof cloned.lng === 'number') cloned.customPinned = true;
+                    targetDayObj.items.push(cloned);
+                }
             });
             sortScheduleItemsByTime(targetDayObj.items);
             await persistUserTrips();
@@ -2845,73 +2912,132 @@
             document.getElementById('rec-total-badge').textContent = `${spots.length}곳`;
             const grid = document.getElementById('rec-cards-grid');
             const moreWrap = document.getElementById('rec-more-wrapper');
-            if (!spots.length) {
-                grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-gray-400">해당 카테고리의 추천 장소가 없어요.</div>`;
-                return moreWrap.classList.add('hidden');
+            const moreBtn = document.getElementById('btn-rec-expand');
+            const visibleSpots = state.recExpanded ? spots : spots.slice(0, 4);
+
+            if (moreWrap && moreBtn) {
+                moreWrap.classList.toggle('hidden', spots.length <= 4);
+                moreBtn.textContent = state.recExpanded ? '접어두기 ▴' : `추천 장소 더보기 (${spots.length - 4}곳 더) ▾`;
             }
 
-            const visible = state.recExpanded ? spots : spots.slice(0, 6);
-            moreWrap.classList.toggle('hidden', spots.length <= 6);
-            if (spots.length > 6) document.getElementById('btn-rec-expand').textContent = state.recExpanded ? '추천 장소 접기 ▴' : `추천 장소 더보기 (+${spots.length - 6}곳) ▾`;
+            const catBadge = { food: ['🍜 맛집', 'bg-orange-50 text-orange-700'], cafe: ['☕ 카페', 'bg-amber-50 text-amber-800'], spot: ['📸 관광', 'bg-emerald-50 text-emerald-700'], shop: ['🛍️ 쇼핑', 'bg-purple-50 text-purple-700'] };
+            const catToSched = { food: '식당', cafe: '카페', spot: '관광', shop: '쇼핑' };
 
-            const catMeta = {
-                food: ['🍜 맛집', 'bg-orange-50 text-orange-700 border-orange-200', '식당'],
-                cafe: ['☕ 카페', 'bg-amber-50 text-amber-800 border-amber-200', '카페'],
-                spot: ['📸 관광', 'bg-sky-50 text-sky-700 border-sky-200', '관광'],
-                shop: ['🛍️ 쇼핑', 'bg-emerald-50 text-emerald-700 border-emerald-200', '쇼핑']
-            };
-
-            grid.innerHTML = visible.map(s => {
-                const [label, badge, schedCat] = catMeta[s.cat] || ['✨ 추천', 'bg-cyan-50 text-cyan-700 border-cyan-200', '관광'];
-                const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c + ' ' + s.name)}`;
+            grid.innerHTML = visibleSpots.map(s => {
+                const [bLabel, bStyle] = catBadge[s.cat] || ['📍 스팟', 'bg-gray-100 text-gray-700'];
+                const schedCat = catToSched[s.cat] || '관광';
+                const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((trip.city || '') + ' ' + s.name)}`;
+                const safeName = s.name.replace(/'/g, "\\'");
+                const safeDesc = (s.desc || '').replace(/'/g, "\\'");
                 return `
-                    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3">
+                    <div class="p-3.5 rounded-2xl bg-white border border-cyan-100/80 shadow-2xs flex flex-col justify-between gap-2.5">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="px-2.5 py-1 border ${badge} text-[11px] font-bold rounded-xl">${label}</span>
-                                <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold rounded-xl transition">📍 구글맵 보기 ↗</a>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="px-2 py-0.5 ${bStyle} text-[10px] font-extrabold rounded-full">${bLabel}</span>
+                                <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-blue-600 hover:underline">📍 구글맵 보기 ↗</a>
                             </div>
-                            <h4 class="font-bold text-gray-900 text-sm sm:text-base">${s.name}</h4>
-                            <p class="text-xs text-gray-500 mt-1 leading-relaxed">${s.desc || ''}</p>
+                            <h4 class="font-black text-gray-900 text-sm">${s.name}</h4>
+                            <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${s.desc || ''}</p>
                         </div>
-                        <div class="pt-2 border-t border-gray-100 grid grid-cols-2 gap-2">
-                            <button onclick="addRecToWishlist('${s.name.replace(/'/g, "\\'")}', '${schedCat}', '${(s.desc || '').replace(/'/g, "\\'")}')" class="py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs rounded-xl transition">❤️ 후보지 담기</button>
-                            <button onclick="openAddScheduleModal('${s.name.replace(/'/g, "\\'")}', '${schedCat}')" class="py-2 bg-triple-mint text-white font-bold text-xs rounded-xl transition">📅 일정에 추가</button>
+                        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-gray-100">
+                            <button type="button" onclick="quickAddRecToWishlist('${safeName}', '${schedCat}', '${safeDesc}', ${typeof s.lat === 'number' ? s.lat : 'null'}, ${typeof s.lng === 'number' ? s.lng : 'null'})" class="py-1.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-extrabold text-xs rounded-xl transition">+ 후보 담기</button>
+                            <button type="button" onclick="openAddScheduleModal('${safeName}', '${schedCat}')" class="py-1.5 bg-triple-mint text-white font-extrabold text-xs rounded-xl hover:opacity-95 transition">일정 바로 추가</button>
                         </div>
                     </div>`;
             }).join('');
         }
 
-        window.addRecToWishlist = async function(name, category, memo) {
+        window.quickAddRecToWishlist = async function(place, category, memo, lat, lng) {
             const trip = getCurrentTrip();
-            if (trip.wishlist.some(w => w.place === name)) return showToast("이미 후보지 목록에 담겨 있어요!");
-            const found = await fetchRealPlaceCoordsAsync(name, trip.city);
-            const item = { id: 'w_' + Date.now(), place: name, category, memo, addedBy: state.currentUser.nickname, votes: [state.currentUser.nickname] };
-            if (found && isCoordWithinCityBounds(found.lat, found.lng, trip.city)) { item.lat = found.lat; item.lng = found.lng; }
+            if (!trip) return;
+            if (!Array.isArray(trip.wishlist)) trip.wishlist = [];
+            if (trip.wishlist.some(w => w.place === place)) {
+                return showToast(`'${place}'은(는) 이미 후보 목록에 있어요!`);
+            }
+            const item = {
+                id: 'w_' + Date.now(),
+                place,
+                category: category || '관광',
+                memo: memo || '',
+                addedBy: state.currentUser.nickname,
+                votes: [state.currentUser.nickname]
+            };
+            if (typeof lat === 'number' && typeof lng === 'number') {
+                item.lat = lat;
+                item.lng = lng;
+            }
             trip.wishlist.unshift(item);
             await persistUserTrips();
             renderWishlist(trip);
-            showToast(`'${name}'을(를) 후보지에 담았어요! ❤️`);
+            showToast(`❤️ '${place}'이(가) 가고싶은 곳 후보에 담겼어요!`);
+        };
+
+        window.setWishlistCategory = function(cat) {
+            state.wishCategory = cat;
+            renderWishlist(getCurrentTrip());
         };
 
         function renderWishlist(trip) {
+            const tabsEl = document.getElementById('wishlist-filter-tabs');
             const container = document.getElementById('wishlist-cards-container');
-            if (!trip.wishlist?.length) {
+            const allList = trip.wishlist || [];
+
+            const wishTabs = [
+                ['all', '전체', ''],
+                ['식당', '식당', '🍜'],
+                ['카페', '카페', '☕'],
+                ['관광', '관광', '📸'],
+                ['쇼핑', '쇼핑', '🛍️'],
+                ['숙소', '숙소', '🏠'],
+                ['교통', '교통', '✈️']
+            ];
+
+            if (tabsEl) {
+                tabsEl.innerHTML = wishTabs.map(([key, label, icon]) => {
+                    const cnt = key === 'all' ? allList.length : allList.filter(w => (w.category || '관광') === key).length;
+                    const active = (state.wishCategory || 'all') === key;
+                    return `
+                        <button type="button" onclick="setWishlistCategory('${key}')" class="px-3 py-1.5 rounded-full text-xs ${active ? 'font-black bg-gray-900 text-white shadow-2xs' : 'font-bold bg-gray-50 hover:bg-gray-100 text-gray-600 border border-gray-200'} shrink-0 transition inline-flex items-center gap-1">
+                            ${icon ? `<span>${icon}</span>` : ''}<span>${label}</span><span class="text-[10px] ${active ? 'text-cyan-300' : 'text-gray-400'}">${cnt}</span>
+                        </button>`;
+                }).join('');
+            }
+
+            if (!allList.length) {
                 container.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-gray-400 bg-gray-50 rounded-2xl">위 추천 가이드를 열어보거나 직접 후보 장소를 추가해 보세요!</div>`;
                 return;
             }
-            container.innerHTML = trip.wishlist.map((w, idx) => {
+
+            const indexed = allList.map((w, idx) => ({ w, idx }));
+            const filtered = (state.wishCategory || 'all') === 'all'
+                ? indexed
+                : indexed.filter(({ w }) => (w.category || '관광') === state.wishCategory);
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-gray-400 bg-gray-50 rounded-2xl"><b>'${state.wishCategory}'</b> 분류에 등록된 후보 장소가 아직 없어요!</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(({ w, idx }) => {
                 const votes = w.votes || [];
                 const voted = votes.includes(state.currentUser.nickname);
                 const creator = w.addedBy || votes[0] || trip.members?.[0] || '동행자';
                 const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((trip.city || '') + ' ' + w.place)}`;
+                const catName = w.category || '장소';
+                const style = SCHEDULE_CATEGORY_STYLES[catName] || {
+                    icon: '📍',
+                    cardBg: 'bg-gray-50 border-gray-100',
+                    badgeText: 'text-gray-600 border-gray-200'
+                };
                 return `
-                    <div class="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex flex-col justify-between gap-3">
+                    <div class="p-4 rounded-2xl ${style.cardBg} border flex flex-col justify-between gap-3 transition">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-1.5">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="px-2 py-0.5 bg-white text-gray-600 text-[10px] font-extrabold rounded-md border border-gray-200">${w.category || '장소'}</span>
-                                    <span class="px-2 py-0.5 bg-cyan-50 text-cyan-700 text-[10px] font-bold rounded-md border border-cyan-100">✍️ ${creator} 등록</span>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 ${style.badgeText} text-[11px] font-extrabold rounded-full border shadow-2xs">
+                                        <span>${style.icon}</span><span>${catName}</span>
+                                    </span>
+                                    <span class="px-2 py-0.5 bg-white/80 text-cyan-700 text-[10px] font-bold rounded-md border border-cyan-100">✍️ ${creator} 등록</span>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-blue-600 hover:underline">📍 구글맵 ↗</a>
@@ -2921,9 +3047,9 @@
                             <h4 class="font-black text-gray-900 text-sm">${w.place}</h4>
                             ${w.memo ? `<p class="text-xs text-gray-500 mt-1">${w.memo}</p>` : ''}
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-200/70">
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-black/5">
                             <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                <button onclick="toggleWishlistVote(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold transition shrink-0 ${voted ? 'bg-rose-50 border-2 border-rose-400 text-rose-600 shadow-2xs' : 'bg-white text-gray-500 border border-gray-200 hover:border-rose-200'}">
+                                <button onclick="toggleWishlistVote(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold transition shrink-0 ${voted ? 'bg-white border-2 border-rose-400 text-rose-600 shadow-2xs' : 'bg-white/90 text-gray-500 border border-gray-200 hover:border-rose-200'}">
                                     <span>${voted ? '❤️' : '🤍'}</span><span>${votes.length}</span>
                                 </button>
                                 ${votes.length > 0 ? `<span class="text-[11px] text-rose-500 font-bold truncate">${votes.join(', ')}</span>` : '<span class="text-[11px] text-gray-400">좋아요 눌러보기</span>'}
@@ -2936,6 +3062,8 @@
 
         window.openAddWishlistModal = function() {
             const trip = getCurrentTrip();
+            const defaultCat = (state.wishCategory && state.wishCategory !== 'all') ? state.wishCategory : '식당';
+            const cats = [['식당', '🍜 식당'], ['카페', '☕ 카페'], ['관광', '📸 관광'], ['쇼핑', '🛍️ 쇼핑'], ['숙소', '🏠 숙소'], ['교통', '✈️ 교통']];
             openModal(`
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-lg font-black text-gray-900">가고 싶은 곳 후보 추가 💡</h3>
@@ -2954,7 +3082,7 @@
                         <div id="wish-place-suggestions" class="hidden mt-1.5 rounded-2xl border border-gray-200 bg-white shadow-lg overflow-hidden"></div>
                     </div>
                     <select id="wish-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white">
-                        <option value="식당">🍜 식당</option><option value="카페">☕ 카페</option><option value="관광">📸 관광</option><option value="쇼핑">🛍️ 쇼핑</option>
+                        ${cats.map(([v, l]) => `<option value="${v}" ${defaultCat === v ? 'selected' : ''}>${l}</option>`).join('')}
                     </select>
                     <input type="text" id="wish-memo" placeholder="메모 (예: 영업시간, 추천 메뉴)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm">
                     <button type="submit" class="w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-black text-sm rounded-2xl transition">후보 등록하기</button>
