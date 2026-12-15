@@ -2468,15 +2468,15 @@
                 const mapEl = document.getElementById('leaflet-map');
                 if (mapEl && !leafletMap) {
                     leafletMap = L.map('leaflet-map', { zoomControl: true, maxZoom: 15 }).setView([33.38, 126.55], 10);
-                    const mainTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                        maxZoom: 15,
-                        maxNativeZoom: 15,
-                        attribution: '&copy; Esri &copy; OpenStreetMap contributors'
+                    const mainTile = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                        maxZoom: 19,
+                        maxNativeZoom: 19,
+                        attribution: '&copy; Google Maps'
                     }).addTo(leafletMap);
                     mainTile.on('tileerror', () => {
                         if (!mainTile._fallbackApplied) {
                             mainTile._fallbackApplied = true;
-                            mainTile.setUrl('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
+                            mainTile.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
                         }
                     });
                     leafletLayerGroup = L.layerGroup().addTo(leafletMap);
@@ -2670,16 +2670,16 @@
             const el = document.getElementById('picker-leaflet-map');
             if (!el) return;
             if (!pickerLeafletMap) {
-                pickerLeafletMap = L.map('picker-leaflet-map', { zoomControl: true, maxZoom: 15 }).setView([clat, clng], czoom);
-                const pickerTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                    maxZoom: 15,
-                    maxNativeZoom: 15,
-                    attribution: '&copy; Esri &copy; OpenStreetMap contributors'
+                pickerLeafletMap = L.map('picker-leaflet-map', { zoomControl: true, maxZoom: 19 }).setView([clat, clng], czoom);
+                const pickerTile = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                    maxZoom: 19,
+                    maxNativeZoom: 19,
+                    attribution: '&copy; Google Maps'
                 }).addTo(pickerLeafletMap);
                 pickerTile.on('tileerror', () => {
                     if (!pickerTile._fallbackApplied) {
                         pickerTile._fallbackApplied = true;
-                        pickerTile.setUrl('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
+                        pickerTile.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
                     }
                 });
                 pickerLeafletMap.on('click', ev => {
