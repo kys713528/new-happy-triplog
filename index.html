@@ -833,7 +833,7 @@
 
         const CITY_BOUNDS = {
             '제주': { minLat: 33.10, maxLat: 33.62, minLng: 126.10, maxLng: 127.02 },
-            '후쿠오카': { minLat: 33.30, maxLat: 33.90, minLng: 130.10, maxLng: 130.80 },
+            '후쿠오카': { minLat: 33.00, maxLat: 34.10, minLng: 129.90, maxLng: 131.70 },
             '도쿄': { minLat: 35.40, maxLat: 35.95, minLng: 139.40, maxLng: 140.10 },
             '오사카': { minLat: 34.40, maxLat: 35.15, minLng: 135.15, maxLng: 135.95 },
             '삿포로': { minLat: 42.80, maxLat: 43.30, minLng: 141.00, maxLng: 141.70 },
@@ -1294,7 +1294,7 @@
             let changed = false;
             trip.days.forEach(d => {
                 (d.items || []).forEach(it => {
-                    if (it.customPinned && typeof it.lat === 'number' && typeof it.lng === 'number' && isCoordWithinCityBounds(it.lat, it.lng, trip.city)) {
+                    if (it.customPinned && typeof it.lat === 'number' && typeof it.lng === 'number') {
                         return;
                     }
                     const verified = lookupVerifiedPlaceCoords(it.place, trip.city);
@@ -2488,17 +2488,19 @@
                     let coordsFixed = false;
 
                     items.forEach((it, idx) => {
-                        const verified = lookupVerifiedPlaceCoords(it.place, trip.city);
-                        if (verified && !it.customPinned) {
-                            if (it.lat !== verified.lat || it.lng !== verified.lng) {
-                                it.lat = verified.lat;
-                                it.lng = verified.lng;
+                        if (!it.customPinned) {
+                            const verified = lookupVerifiedPlaceCoords(it.place, trip.city);
+                            if (verified) {
+                                if (it.lat !== verified.lat || it.lng !== verified.lng) {
+                                    it.lat = verified.lat;
+                                    it.lng = verified.lng;
+                                    coordsFixed = true;
+                                }
+                            } else if (typeof it.lat === 'number' && typeof it.lng === 'number' && !isCoordWithinCityBounds(it.lat, it.lng, trip.city)) {
+                                delete it.lat;
+                                delete it.lng;
                                 coordsFixed = true;
                             }
-                        } else if (typeof it.lat === 'number' && typeof it.lng === 'number' && !isCoordWithinCityBounds(it.lat, it.lng, trip.city)) {
-                            delete it.lat;
-                            delete it.lng;
-                            coordsFixed = true;
                         }
                         const lat = typeof it.lat === 'number' ? it.lat : null;
                         const lng = typeof it.lng === 'number' ? it.lng : null;
@@ -2885,34 +2887,40 @@
                     const defaultLegMode = getTripCurrencyMeta(trip.city).isDomestic ? 'car' : 'transit';
                     const activeLegMode = item.legMode || defaultLegMode;
                     const legInfo = nextItem ? getDriveLegEstimate(item, nextItem, activeLegMode) : null;
-                    const legBadgeHtml = legInfo ? `
-                        <div class="flex items-center gap-2 pl-6 py-0.5 select-none">
+                    const hasCustomLeg = Boolean(item.customLeg && (item.customLeg.min || item.customLeg.label || item.customLeg.icon));
+                    const displayLegIcon = hasCustomLeg ? (item.customLeg.icon || legInfo?.icon || '🚄') : legInfo?.icon;
+                    const displayLegMin = (hasCustomLeg && item.customLeg.min) ? item.customLeg.min : legInfo?.min;
+                    const displayLegLabel = (hasCustomLeg && item.customLeg.label) ? ` (${item.customLeg.label})` : '';
+                    const legBadgeHtml = (legInfo || hasCustomLeg) ? `
+                        <div class="flex items-center gap-1.5 pl-6 py-0.5 select-none">
                             <div class="w-0.5 h-3.5 bg-cyan-200 rounded-full"></div>
-                            <button type="button" onclick="cycleScheduleLegMode(${idx})" title="클릭하여 차량·대중교통·도보 전환" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-50 hover:bg-cyan-50 border border-slate-200/80 hover:border-cyan-200 text-[11px] font-bold text-slate-600 transition cursor-pointer">
-                                <span>${legInfo.icon}</span><span>${legInfo.min}분</span><span class="text-slate-300">·</span><span>${legInfo.km}km</span>
+                            <button type="button" ${state.schedEditMode ? `onclick="cycleScheduleLegMode(${idx})" title="클릭하여 차량·대중교통·도보 전환"` : 'disabled'} class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${hasCustomLeg ? 'bg-cyan-50 border-cyan-200 text-cyan-800' : 'bg-slate-50 border-slate-200/80 text-slate-600'} ${state.schedEditMode ? 'hover:bg-cyan-50 hover:border-cyan-200 cursor-pointer' : 'cursor-default'} border text-[11px] font-bold transition">
+                                <span>${displayLegIcon}</span><span>${displayLegMin}분${displayLegLabel}</span>${!hasCustomLeg && legInfo ? `<span class="text-slate-300">·</span><span>${legInfo.km}km</span>` : ''}
                             </button>
+                            ${state.schedEditMode ? `<button type="button" onclick="openEditLegModal(${idx})" title="이동 시간·수단 직접 입력" class="p-1 rounded-full text-slate-400 hover:text-cyan-600 hover:bg-white transition">${ICON_PENCIL}</button>` : ''}
                         </div>` : '';
                     return `
-                        <div class="flex items-center gap-3 p-3.5 rounded-2xl ${style.cardBg} border transition select-none">
-                            <div class="w-7 h-7 rounded-full bg-triple-mint text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">${idx + 1}</div>
-                            <div onclick="openEditScheduleModal(${idx})" title="클릭하여 일정 수정" class="flex-1 min-w-0 cursor-pointer group">
-                                <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-start gap-3 p-3.5 rounded-2xl ${style.cardBg} border transition">
+                            <div class="w-7 h-7 rounded-full bg-triple-mint text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">${idx + 1}</div>
+                            <div class="flex-1 min-w-0 cursor-pointer" onclick="focusPlaceOnGoogleMap('${item.place.replace(/'/g, "\\'")}')">
+                                <div class="flex items-center gap-2 flex-wrap mb-0.5">
                                     ${item.time ? `<span class="text-xs font-black text-gray-800">${item.time}</span>` : ''}
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 ${style.badgeText} text-[11px] font-extrabold rounded-full border shadow-2xs">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white/90 ${style.badgeText} text-[10px] font-extrabold rounded-full border shadow-2xs">
                                         <span>${style.icon}</span><span>${catName}</span>
                                     </span>
                                 </div>
-                                <h4 class="font-black text-gray-900 group-hover:text-cyan-700 text-sm sm:text-base mt-1 transition">${item.place}</h4>
-                                ${item.memo ? `<p class="text-xs text-gray-500 mt-1 break-words">${item.memo}</p>` : ''}
+                                <div class="font-black text-sm sm:text-base text-gray-900 truncate">${item.place}</div>
+                                ${item.memo ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${item.memo}</p>` : ''}
                             </div>
                             ${state.schedEditMode ? `
                             <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="moveScheduleItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="위로 이동" class="p-1.5 rounded-lg transition ${idx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-slate-700 hover:bg-white'}">${ICON_CHEVRON_UP}</button>
-                                <button type="button" onclick="moveScheduleItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} title="아래로 이동" class="p-1.5 rounded-lg transition ${idx === items.length - 1 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-slate-700 hover:bg-white'}">${ICON_CHEVRON_DOWN}</button>
+                                <button type="button" onclick="moveScheduleItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="위로 이동" class="p-1.5 rounded-lg text-slate-400 hover:text-gray-800 hover:bg-white transition ${idx === 0 ? 'opacity-30 cursor-not-allowed' : ''}">${ICON_CHEVRON_UP}</button>
+                                <button type="button" onclick="moveScheduleItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} title="아래로 이동" class="p-1.5 rounded-lg text-slate-400 hover:text-gray-800 hover:bg-white transition ${idx === items.length - 1 ? 'opacity-30 cursor-not-allowed' : ''}">${ICON_CHEVRON_DOWN}</button>
                                 <button type="button" onclick="openEditScheduleModal(${idx})" title="일정 수정" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-600 hover:bg-white transition">${ICON_PENCIL}</button>
                                 <button type="button" onclick="deleteScheduleItem(${idx})" title="일정 삭제" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">${ICON_TRASH}</button>
                             </div>` : ''}
-                        </div>${legBadgeHtml}`;
+                        </div>
+                        ${legBadgeHtml}`;
                 }).join('');
             }
             renderMapAndRoute(trip);
@@ -2920,20 +2928,28 @@
 
         window.openEditScheduleModal = function(idx) {
             const trip = getCurrentTrip();
-            const item = trip?.days.find(d => d.day === state.currentDay)?.items[idx];
+            const item = trip?.days.find(d => d.day === state.currentDay)?.items?.[idx];
             if (!item) return;
             const cats = [['식당', '🍜 식당'], ['카페', '☕ 카페'], ['관광', '📸 관광'], ['쇼핑', '🛍️ 쇼핑'], ['숙소', '🏠 숙소'], ['교통', '✈️ 교통']];
             openModal(`
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center justify-between mb-3">
                     <h3 class="text-lg font-black text-gray-900">일정 수정하기 ✏️</h3>
                     <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
                 </div>
                 <form onsubmit="saveEditedSchedule(event, ${idx})" class="space-y-3">
-                    <div><label class="block text-xs font-extrabold text-gray-600 mb-1">시간 (선택 · 미정 가능)</label>${buildTenMinTimeSelectorHtml('edit-sched', item.time || '')}</div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
+                            <select id="edit-sched-cat" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold bg-white outline-none">
+                                ${cats.map(([v, l]) => `<option value="${v}" ${(item.category || '관광') === v ? 'selected' : ''}>${l}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div><label class="block text-xs font-extrabold text-gray-600 mb-1">시간</label>${buildTenMinTimeSelectorHtml('edit-sched', item.time || '')}</div>
+                    </div>
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <label class="text-xs font-extrabold text-gray-600">장소 검색 및 선택</label>
-                            <button type="button" onclick="openGmapPlacePicker('edit-sched')" class="text-[11px] font-black text-blue-600 hover:underline flex items-center gap-1"><span>🗺️</span><span>구글맵으로 위치 확인·선택</span></button>
+                            <label class="text-xs font-extrabold text-gray-700">장소 검색 및 선택</label>
+                            <button type="button" onclick="openGmapPlacePicker('edit-sched')" class="text-[11px] font-black text-blue-600 hover:underline flex items-center gap-1 shrink-0"><span>🗺️</span><span>구글맵으로 위치 확인·선택</span></button>
                         </div>
                         <div class="relative">
                             <input type="text" id="edit-sched-place" required value="${(item.place || '').replace(/"/g, '&quot;')}" oninput="handlePlaceSearchInput('edit-sched', this.value)" onfocus="handlePlaceSearchInput('edit-sched', this.value)" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-gray-200 focus:border-cyan-400 text-sm font-bold outline-none">
@@ -2941,16 +2957,97 @@
                         </div>
                         <div id="edit-sched-place-suggestions" class="hidden mt-1.5 rounded-2xl border border-gray-200 bg-white shadow-lg overflow-hidden"></div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-600 mb-1">카테고리</label>
-                        <select id="edit-sched-cat" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white">
-                            ${cats.map(([v, l]) => `<option value="${v}" ${(item.category || '식당') === v ? 'selected' : ''}>${l}</option>`).join('')}
-                        </select>
+                    <div><label class="block text-xs font-extrabold text-gray-600 mb-1">간단 메모</label><textarea id="edit-sched-memo" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">${item.memo || ''}</textarea></div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm rounded-2xl transition">취소</button>
+                        <button type="submit" class="py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">수정 완료</button>
                     </div>
-                    <div><label class="block text-xs font-extrabold text-gray-600 mb-1">간단 메모 (선택)</label><input type="text" id="edit-sched-memo" value="${(item.memo || '').replace(/"/g, '&quot;')}" placeholder="예약 시간, 추천 메뉴, 이동 방법 등을 적어주세요" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none"></div>
-                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">수정 내용 저장하기</button>
                 </form>
             `);
+        };
+
+        window.cycleScheduleLegMode = async function(idx) {
+            if (!state.schedEditMode) return;
+            const trip = getCurrentTrip();
+            const dayObj = trip?.days.find(d => d.day === state.currentDay);
+            const item = dayObj?.items?.[idx];
+            if (!item) return;
+            delete item.customLeg;
+            const defaultMode = getTripCurrencyMeta(trip.city).isDomestic ? 'car' : 'transit';
+            const order = ['car', 'transit', 'walk'];
+            const curMode = item.legMode || defaultMode;
+            item.legMode = order[(order.indexOf(curMode) + 1) % order.length];
+            await persistUserTrips();
+            renderScheduleList(trip);
+        };
+
+        window.openEditLegModal = function(idx) {
+            const trip = getCurrentTrip();
+            const dayObj = trip?.days.find(d => d.day === state.currentDay);
+            const item = dayObj?.items?.[idx];
+            const nextItem = dayObj?.items?.[idx + 1];
+            if (!item || !nextItem) return;
+            const cur = item.customLeg || {};
+            const modeOpts = [
+                ['🚄', '🚄 기차'],
+                ['🚇', '🚇 지하철 / 대중교통'],
+                ['🚌', '🚌 버스'],
+                ['🚗', '🚗 차량 / 렌터카'],
+                ['🚕', '🚕 택시'],
+                ['🚶', '🚶 도보'],
+                ['⛴️', '⛴️ 배편 / 페리']
+            ];
+            openModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-lg font-black text-gray-900">이동 시간·수단 직접 입력 ✏️</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
+                </div>
+                <p class="text-xs text-gray-500 mb-3"><b>${item.place}</b> → <b>${nextItem.place}</b></p>
+                <form onsubmit="saveEditedLeg(event, ${idx})" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">이동 수단</label>
+                        <select id="edit-leg-icon" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white outline-none focus:border-cyan-400">
+                            ${modeOpts.map(([ic, label]) => `<option value="${ic}" ${(cur.icon || '🚄') === ic ? 'selected' : ''}>${label}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">소요 시간 (분)</label>
+                        <input type="number" id="edit-leg-min" min="1" max="1440" required value="${cur.min || ''}" placeholder="예: 35" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-600 mb-1">간단 메모 (선택)</label>
+                        <input type="text" id="edit-leg-label" maxlength="20" value="${(cur.label || '').replace(/"/g, '&quot;')}" placeholder="예: 기차, 공항철도, 급행" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-cyan-400">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-triple-mint text-white font-black text-sm rounded-2xl shadow-md">저장하기</button>
+                    ${item.customLeg ? `<button type="button" onclick="resetEditedLeg(${idx})" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xs rounded-xl transition">자동 계산으로 되돌리기</button>` : ''}
+                </form>
+            `);
+        };
+
+        window.saveEditedLeg = async function(e, idx) {
+            e.preventDefault();
+            const trip = getCurrentTrip();
+            const item = trip?.days.find(d => d.day === state.currentDay)?.items?.[idx];
+            if (!item) return;
+            const icon = document.getElementById('edit-leg-icon').value;
+            const min = Math.max(1, parseInt(document.getElementById('edit-leg-min').value, 10) || 1);
+            const label = document.getElementById('edit-leg-label').value.trim();
+            item.customLeg = { icon, min, label };
+            await persistUserTrips();
+            closeModal();
+            renderScheduleList(trip);
+            showToast(`이동 시간이 '${icon} ${min}분${label ? ` (${label})` : ''}'(으)로 고정되었어요! ✨`);
+        };
+
+        window.resetEditedLeg = async function(idx) {
+            const trip = getCurrentTrip();
+            const item = trip?.days.find(d => d.day === state.currentDay)?.items?.[idx];
+            if (!item) return;
+            delete item.customLeg;
+            await persistUserTrips();
+            closeModal();
+            renderScheduleList(trip);
+            showToast("자동 계산 이동 시간으로 되돌렸어요!");
         };
 
         window.deleteScheduleItem = function(idx) {
